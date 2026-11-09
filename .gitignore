@@ -1,0 +1,20 @@
+# Secretos
+.env
+appsettings.Development.json
+**/secrets.json
+*.postman_environment.json
+
+# .NET
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+
+# Frontend
+node_modules/
+dist/
+
+# Sistema / editores
+.vscode/
+Thumbs.db
