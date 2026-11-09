@@ -8,6 +8,6 @@
                                 },
                     "body":  null
                 },
-    "status":  503,
-    "response":  null
+    "status":  200,
+    "response":  "{\"items\":[{\"id\":4,\"name\":\"My Company - 000004\",\"reference\":\"260-1-000004\",\"dateUtc\":\"2026-11-09T12:05:14Z\",\"state\":\"paid\",\"tax\":3.75,\"total\":28.75,\"amountPaid\":28.75,\"sessionName\":\"My Company/00001\"},{\"id\":3,\"name\":\"My Company - 000003\",\"reference\":\"260-1-000003\",\"dateUtc\":\"2026-11-09T12:02:56Z\",\"state\":\"paid\",\"tax\":3.75,\"total\":28.75,\"amountPaid\":28.75,\"sessionName\":\"My Company/00001\"},{\"id\":2,\"name\":\"My Company - 000002\",\"reference\":\"260-1-000002\",\"dateUtc\":\"2026-11-09T07:53:26Z\",\"state\":\"paid\",\"tax\":3.75,\"total\":28.75,\"amountPaid\":28.75,\"sessionName\":\"My Company/00001\"},{\"id\":1,\"name\":\"My Company - 000001\",\"reference\":\"260-1-000001\",\"dateUtc\":\"2026-11-09T07:29:27Z\",\"state\":\"paid\",\"tax\":3.75,\"total\":28.75,\"amountPaid\":28.75,\"sessionName\":\"My Company/00001\"}],\"page\":1,\"pageSize\":5,\"totalCount\":4}"
 }

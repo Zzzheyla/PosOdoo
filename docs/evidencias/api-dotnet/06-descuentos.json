@@ -1,0 +1,13 @@
+﻿{
+    "prueba":  "06-descuentos",
+    "request":  {
+                    "method":  "GET",
+                    "url":  "http://localhost:5080/api/discounts",
+                    "headers":  {
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  null
+                },
+    "status":  200,
+    "response":  "[{\"code\":\"NINGUNO\",\"description\":\"Sin descuento\"},{\"code\":\"TOTAL10\",\"description\":\"10 % en compras desde $50 (sin IVA)\"},{\"code\":\"VOLUMEN5\",\"description\":\"5 % en productos con 5 unidades o más\"}]"
+}

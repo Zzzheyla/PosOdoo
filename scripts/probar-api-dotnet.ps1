@@ -11,16 +11,22 @@ function Call($id, $method, $path, $body = $null, $headers = @{}) {
     $status = [int]$r.StatusCode; $content = $r.Content
   } catch {
     $resp = $_.Exception.Response
-    if ($resp) { $status = [int]$resp.StatusCode; $content = $_.ErrorDetails.Message } else { $status = 0; $content = $_.Exception.Message }
+    if ($resp) { $status = [int]$resp.StatusCode; $content = $_.ErrorDetails.Message; if (-not $content) { try { $content = (New-Object IO.StreamReader($resp.GetResponseStream())).ReadToEnd() } catch { } } } else { $status = 0; $content = $_.Exception.Message }
   }
+  # Nunca guardar contraseñas ni tokens en las evidencias
+  $safeBody = $body
+  if ($body -is [hashtable] -and $body.ContainsKey("password")) { $safeBody = $body.Clone(); $safeBody["password"] = "***" }
+  if ($content) { $content = $content -replace '"accessToken":"[^"]+"', '"accessToken":"***"' }
   $safeHeaders = @{}; foreach ($k in $headers.Keys) { $safeHeaders[$k] = if ($k -eq "Authorization") { "Bearer ***" } else { $headers[$k] } }
-  [ordered]@{ prueba = $id; request = [ordered]@{ method = $method; url = "$Api$path"; headers = $safeHeaders; body = $body }; status = $status; response = $content } |
+  [ordered]@{ prueba = $id; request = [ordered]@{ method = $method; url = "$Api$path"; headers = $safeHeaders; body = $safeBody }; status = $status; response = $content } |
     ConvertTo-Json -Depth 12 | Set-Content -Encoding utf8 (Join-Path $out "$id.json")
   Write-Host ("{0,-36} HTTP {1}" -f $id, $status)
   return $content
 }
 
-$login = Call "01-login" POST "/api/auth/login" @{ userName = "cajero"; password = $pwd } | ConvertFrom-Json
+$loginResp = Invoke-RestMethod -Uri "$Api/api/auth/login" -Method Post -ContentType "application/json" -Body (@{ userName = "cajero"; password = $pwd } | ConvertTo-Json)
+Call "01-login" POST "/api/auth/login" @{ userName = "cajero"; password = $pwd } | Out-Null
+$login = $loginResp
 $auth = @{ Authorization = "Bearer $($login.accessToken)" }
 Call "02-sin-token-401" GET "/api/products" | Out-Null
 Call "03-sesion-activa" GET "/api/pos/sessions/active" -headers $auth | Out-Null

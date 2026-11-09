@@ -1,0 +1,13 @@
+﻿{
+    "prueba":  "03-sesion-activa",
+    "request":  {
+                    "method":  "GET",
+                    "url":  "http://localhost:5080/api/pos/sessions/active",
+                    "headers":  {
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  null
+                },
+    "status":  200,
+    "response":  "{\"id\":2,\"name\":\"My Company/00001\",\"state\":\"opened\",\"configId\":1,\"configName\":\"My Company\",\"paymentMethods\":[{\"id\":1,\"name\":\"Efectivo\",\"type\":\"cash\"},{\"id\":2,\"name\":\"Tarjeta\",\"type\":\"bank\"}]}"
+}

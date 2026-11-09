@@ -1,0 +1,13 @@
+﻿{
+    "prueba":  "04-productos",
+    "request":  {
+                    "method":  "GET",
+                    "url":  "http://localhost:5080/api/products",
+                    "headers":  {
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  null
+                },
+    "status":  200,
+    "response":  "[{\"id\":4,\"name\":\"Bolígrafo azul\",\"code\":\"PROD-002\",\"barcode\":null,\"unitPrice\":15.0,\"taxRatePercent\":15.0,\"unitPriceWithTax\":17.25,\"quantityAvailable\":0.0},{\"id\":3,\"name\":\"Cuaderno universitario\",\"code\":\"PROD-001\",\"barcode\":null,\"unitPrice\":10.0,\"taxRatePercent\":15.0,\"unitPriceWithTax\":11.50,\"quantityAvailable\":0.0}]"
+}

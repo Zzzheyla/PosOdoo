@@ -1,12 +1,92 @@
 # Decisiones de diseño
 
-Para cada decisión: (1) problema, (2) alternativas, (3) solución y categoría, (4) consecuencias, (5) ubicación en el código, (6) prueba.
+Cada decisión surge de una necesidad real del POS. Se distinguen las categorías:
+**patrón GoF**, **patrón empresarial**, **enfoque arquitectónico** (Clean Architecture), **principio** (SOLID) y **práctica** (Clean Code).
 
-## D1. Integración con Odoo
-_Pendiente._
+---
 
-## D2. Políticas de descuento
-_Pendiente._
+## D1. Integración con Odoo sin acoplar la lógica a HTTP ni a JSON-2
 
-## D3. Peticiones repetidas (idempotencia)
-_Pendiente._
+**Problema.** Las reglas de la venta deben comprobarse contra Odoo (sesión, productos, precios, impuestos) y la venta se registra en Odoo. Si los casos de uso llamaran a `HttpClient` y armaran el JSON de `sync_from_ui`, no se podrían probar sin Odoo y cualquier cambio del mecanismo de integración obligaría a reescribirlos.
+
+**Alternativas.**
+
+| Alternativa | Ventaja | Desventaja |
+|---|---|---|
+| Llamar a Odoo desde el controlador | Rápido | Mezcla HTTP, reglas y JSON-2; imposible probar P03–P06 sin Odoo |
+| Servicio concreto `OdooService` usado por el caso de uso | Separa algo el código | El caso de uso sigue dependiendo de una clase de infraestructura |
+| **Puerto en Application + adaptador en Infrastructure** | Casos de uso probables con dobles; mecanismo intercambiable | Una interfaz y modelos de intercambio adicionales |
+
+**Solución.** Patrón **Gateway** (*patrón empresarial*, Fowler) implementado como **Adapter** (*GoF*): `IPosErpGateway` (Application) define lo que el negocio necesita; `OdooPosGateway` + `OdooJson2Client` (Infrastructure) lo traducen a JSON-2. Aplica el principio de **inversión de dependencias** (*SOLID*, D).
+
+**Consecuencias.** + Los casos de uso no conocen URLs, JSON ni la API key. + `OdooJson2Client` concentra la traducción de fallos de red y respuestas de error a `ErpUnavailableException` / `ErpRejectedException`, sin dejar pasar trazas de Odoo (RF-17). − Hay que mantener la correspondencia entre los modelos del contrato (`ErpSaleRecord`, `PosSessionInfo`) y los campos de Odoo.
+
+**Código.** `backend/src/PosOdoo.Application/Gateways/IPosErpGateway.cs`, `backend/src/PosOdoo.Infrastructure/Odoo/OdooPosGateway.cs`, `OdooJson2Client.cs`.
+
+**Prueba.** `FakePosErpGateway` sustituye a Odoo en las 18 pruebas de `RegisterSaleTests` (P03, P04, P05, P06). La integración real se verifica en `docs/evidencias/api-dotnet` (venta *My Company - 000002*, estado `paid`, 28,75).
+
+---
+
+## D2. Políticas de descuento variables
+
+**Problema.** RF-06, RF-07 y RF-08 piden aplicar descuentos habilitados, poder agregar o cambiar políticas sin afectar otras funciones y rechazar descuentos no autorizados con mensajes claros. Las políticas son la parte del POS que más cambia.
+
+**Alternativas.**
+
+| Alternativa | Ventaja | Desventaja |
+|---|---|---|
+| `if/switch` por código dentro del caso de uso | Simple con 1–2 políticas | Cada política nueva modifica el caso de uso; viola abierto/cerrado |
+| Tabla de configuración (porcentaje fijo por código) | Sin código nuevo para cambiar porcentajes | No expresa reglas distintas (monto mínimo, por línea, por categoría) |
+| **Strategy** registrada por DI + lista de habilitadas en configuración | Cada política aislada y probable; agregar = clase nueva | Una clase por política |
+
+**Solución.** Patrón **Strategy** (*GoF*). `IDiscountPolicy` en Domain; estrategias `NoDiscountPolicy`, `MinimumAmountDiscountPolicy` (TOTAL10) y `VolumeDiscountPolicy` (VOLUMEN5). `DiscountPolicyCatalog` expone solo las habilitadas en `Discounts:EnabledCodes`. Aplica **abierto/cerrado** y **responsabilidad única** (*SOLID*).
+
+**Consecuencias.** + El caso de uso pide la política por código y nunca conoce clases concretas. + Habilitar o deshabilitar es configuración. + Un código inexistente o deshabilitado se rechaza con un mensaje claro (RF-08). − Cada política nueva es una clase y una línea de registro.
+
+**Código.** `backend/src/PosOdoo.Domain/Discounts/*`, `backend/src/PosOdoo.Application/Discounts/DiscountPolicyCatalog.cs`, registro en `PosOdoo.Application/DependencyContainer.cs`.
+
+**Prueba.** **P10** `ExtensibilityTests.P10_Una_politica_nueva_se_incorpora_sin_tocar_el_caso_de_uso`: agrega `ESCOLAR20` sin modificar el caso de uso, el gateway ni las otras políticas (total 26,45). `DiscountPolicyTests` y `RF08_Rechaza_un_descuento_no_autorizado_con_mensaje_claro`.
+
+**Cambio de requisito típico en la defensa.** "Agregar 15 % los viernes": crear `FridayDiscountPolicy : IDiscountPolicy`, registrarla en `DependencyContainer` y agregar su código a `EnabledCodes`.
+
+---
+
+## D3. Peticiones repetidas que podrían crear otra venta
+
+**Problema.** RN-08, RF-16 y RF-17: un doble clic, un reintento tras un timeout o una caída de red no deben crear una segunda venta, y la API no debe afirmar éxito si Odoo no lo confirmó. Un timeout es especialmente peligroso: la venta pudo quedar registrada aunque la respuesta se perdiera.
+
+**Alternativas.**
+
+| Alternativa | Ventaja | Desventaja |
+|---|---|---|
+| Solo deshabilitar el botón en el frontend | Trivial | No cubre reintentos, timeouts ni otros clientes |
+| Consultar en Odoo "ventas parecidas" antes de enviar | No requiere clave | Heurística frágil: dos ventas iguales legítimas se confunden |
+| **Idempotency Key** de extremo a extremo | Determinista; permite reintentar con seguridad | El cliente debe generar y conservar la clave |
+
+**Solución.** Patrón **Idempotency Key** (*patrón empresarial de integración*):
+
+1. El frontend genera un UUID por operación (`checkoutSale.js`) y lo **reutiliza en los reintentos**; si cambia el carrito, el pago o el descuento, genera otro.
+2. La API exige el encabezado `Idempotency-Key`, bloquea por clave (`IIdempotencyStore.Lock`) y guarda el resultado. Misma clave con otro contenido → **409**.
+3. La clave se envía a Odoo como `uuid` de `pos.order`. Odoo ignora un segundo `sync_from_ui` con el mismo `uuid` y tiene `unique(uuid)` (verificado en `pos_order.py` de la instancia y en `docs/evidencias/bloque-b`).
+4. Antes de enviar, la API busca en Odoo por `uuid`: un intento anterior incierto se **recupera** en lugar de duplicarse.
+5. Un timeout se informa como **503 "Resultado no confirmado"** (`SaleResultUncertainException`), nunca como éxito.
+
+El estado de la venta (`SaleState`) se modela con un **enum y transiciones validadas** en el agregado. Se evaluó el patrón **State** y se descartó: con cuatro estados y reglas simples no aporta flexibilidad y añade clases (ejemplo de cuándo un patrón no agrega valor).
+
+**Consecuencias.** + Reintentar es seguro. + La API no inventa éxitos. − El almacén de claves es en memoria (se pierde al reiniciar), pero no hay riesgo de duplicado porque la verificación por `uuid` en Odoo lo cubre. Con varias instancias de la API se cambiaría por Redis o una tabla sin tocar Application.
+
+**Código.** `backend/src/PosOdoo.Application/UseCases/RegisterSale/RegisterSaleInteractor.cs`, `Idempotency/IIdempotencyStore.cs`, `PosOdoo.Infrastructure/Idempotency/InMemoryIdempotencyStore.cs`, `frontend/src/application/usecases/checkoutSale.js`.
+
+**Prueba.** **P06** `P06_Una_peticion_repetida_no_crea_otra_venta`, `P06_Tras_un_timeout_el_reintento_recupera_la_venta_sin_duplicarla`, `P06_La_misma_clave_con_otra_venta_se_rechaza`; **P05** `P05_No_declara_exito_si_Odoo_no_responde_a_tiempo`; frontend `checkoutSale.test.js`. Real: `docs/evidencias/api-dotnet/07` (201) y `08` (200, `replayed: true`, misma orden).
+
+---
+
+## Otras decisiones menores
+
+| Decisión | Categoría | Motivo |
+|---|---|---|
+| Interactor + puertos de entrada/salida + Presenter | Clean Architecture | Igual que NorthWind: el controlador no contiene reglas (CA-02). |
+| `ProblemDetails` único (`PosExceptionHandler`) | Práctica / patrón Exception Translator | Errores consistentes (RNF-08) sin trazas internas. |
+| Redondeo por línea (`Money.Round`) | Regla de dominio | Coincide con Odoo (*round per line*): 25,00 + 3,75 = 28,75 en ambos. |
+| `Cart` inmutable en el frontend | Práctica | Encaja con el estado de React y se prueba sin DOM (P07). |
+| Proxy de Vite para `/api` | Configuración | Un solo origen en el navegador; sin CORS en desarrollo. |

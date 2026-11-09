@@ -4,7 +4,7 @@
                     "method":  "POST",
                     "url":  "http://localhost:5080/api/sales",
                     "headers":  {
-                                    "Idempotency-Key":  "68aa14ea-646c-4ab1-82f4-b23f9a5d7761",
+                                    "Idempotency-Key":  "de57cdf2-d1fb-4cdf-a8df-de06082d1406",
                                     "Authorization":  "Bearer ***"
                                 },
                     "body":  {
@@ -17,6 +17,6 @@
                                  "paymentMethodId":  1
                              }
                 },
-    "status":  503,
-    "response":  null
+    "status":  400,
+    "response":  "{\"title\":\"Datos no válidos\",\"status\":400,\"detail\":\"Corrija los errores indicados e intente de nuevo.\",\"errors\":[{\"propertyName\":\"Lines[0].ProductId\",\"message\":\"El producto \\\"Service Fee\\\" no está habilitado para la venta en el POS.\"}]}"
 }

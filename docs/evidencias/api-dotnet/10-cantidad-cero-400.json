@@ -4,7 +4,7 @@
                     "method":  "POST",
                     "url":  "http://localhost:5080/api/sales",
                     "headers":  {
-                                    "Idempotency-Key":  "6f99a128-e95a-45c1-9184-0e8e27dbcd7f",
+                                    "Idempotency-Key":  "f3f86846-f1a9-4400-af63-09cad3778a7b",
                                     "Authorization":  "Bearer ***"
                                 },
                     "body":  {
@@ -18,5 +18,5 @@
                              }
                 },
     "status":  400,
-    "response":  null
+    "response":  "{\"title\":\"Datos no válidos\",\"status\":400,\"detail\":\"Corrija los errores indicados e intente de nuevo.\",\"errors\":[{\"propertyName\":\"Lines[0].Quantity\",\"message\":\"La cantidad debe ser mayor que cero.\"}]}"
 }

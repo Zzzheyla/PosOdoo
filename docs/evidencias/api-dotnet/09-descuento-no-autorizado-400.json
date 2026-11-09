@@ -4,7 +4,7 @@
                     "method":  "POST",
                     "url":  "http://localhost:5080/api/sales",
                     "headers":  {
-                                    "Idempotency-Key":  "485f703a-93fe-4938-9f35-aa65b5b7dec2",
+                                    "Idempotency-Key":  "efd1e051-9555-4d0e-a87c-18ac51d4b7e7",
                                     "Authorization":  "Bearer ***"
                                 },
                     "body":  {
@@ -18,6 +18,6 @@
                                            ]
                              }
                 },
-    "status":  503,
-    "response":  null
+    "status":  400,
+    "response":  "{\"title\":\"Datos no válidos\",\"status\":400,\"detail\":\"Corrija los errores indicados e intente de nuevo.\",\"errors\":[{\"propertyName\":\"DiscountCode\",\"message\":\"El descuento \\\"REGALO100\\\" no existe o no está autorizado.\"}]}"
 }

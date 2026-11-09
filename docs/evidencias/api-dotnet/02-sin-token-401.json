@@ -1,0 +1,13 @@
+﻿{
+    "prueba":  "02-sin-token-401",
+    "request":  {
+                    "method":  "GET",
+                    "url":  "http://localhost:5080/api/products",
+                    "headers":  {
+
+                                },
+                    "body":  null
+                },
+    "status":  401,
+    "response":  ""
+}

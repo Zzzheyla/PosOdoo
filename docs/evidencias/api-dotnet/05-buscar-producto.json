@@ -1,0 +1,13 @@
+﻿{
+    "prueba":  "05-buscar-producto",
+    "request":  {
+                    "method":  "GET",
+                    "url":  "http://localhost:5080/api/products?search=boli",
+                    "headers":  {
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  null
+                },
+    "status":  200,
+    "response":  "[]"
+}
