@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PosOdoo.Application/PosOdoo.Application.csproj" />
+    <Project Path="src/PosOdoo.Domain/PosOdoo.Domain.csproj" />
+    <Project Path="src/PosOdoo.Infrastructure/PosOdoo.Infrastructure.csproj" />
+    <Project Path="src/PosOdoo.WebApi/PosOdoo.WebApi.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PosOdoo.UnitTests/PosOdoo.UnitTests.csproj" />
+  </Folder>
+</Solution>

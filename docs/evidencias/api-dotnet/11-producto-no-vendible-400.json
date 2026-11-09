@@ -1,0 +1,22 @@
+﻿{
+    "prueba":  "11-producto-no-vendible-400",
+    "request":  {
+                    "method":  "POST",
+                    "url":  "http://localhost:5080/api/sales",
+                    "headers":  {
+                                    "Idempotency-Key":  "68aa14ea-646c-4ab1-82f4-b23f9a5d7761",
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  {
+                                 "lines":  [
+                                               {
+                                                   "productId":  2,
+                                                   "quantity":  1
+                                               }
+                                           ],
+                                 "paymentMethodId":  1
+                             }
+                },
+    "status":  503,
+    "response":  null
+}

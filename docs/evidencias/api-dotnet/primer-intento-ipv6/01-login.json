@@ -1,0 +1,16 @@
+﻿{
+    "prueba":  "01-login",
+    "request":  {
+                    "method":  "POST",
+                    "url":  "http://localhost:5080/api/auth/login",
+                    "headers":  {
+
+                                },
+                    "body":  {
+                                 "password":  "k2utrEDcqAoW",
+                                 "userName":  "cajero"
+                             }
+                },
+    "status":  200,
+    "response":  "{\"accessToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1lIjoiY2FqZXJvIiwic3ViIjoiY2FqZXJvIiwiZXhwIjoxNzk0MjM5Mzc5LCJpc3MiOiJQb3NPZG9vLldlYkFwaSIsImF1ZCI6IlBvc09kb28uRnJvbnRlbmQifQ.51ZlCM4PTDdM9NpLTVPevj8n7g0qTeDouw-u5woDtQM\",\"expiresAtUtc\":\"2026-11-09T15:49:39.4752549Z\",\"userName\":\"cajero\"}"
+}

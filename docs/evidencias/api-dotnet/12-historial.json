@@ -1,0 +1,13 @@
+﻿{
+    "prueba":  "12-historial",
+    "request":  {
+                    "method":  "GET",
+                    "url":  "http://localhost:5080/api/sales?page=1\u0026pageSize=5",
+                    "headers":  {
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  null
+                },
+    "status":  503,
+    "response":  null
+}

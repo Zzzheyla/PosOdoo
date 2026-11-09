@@ -1,0 +1,27 @@
+using Microsoft.Extensions.Options;
+using PosOdoo.Application.Gateways;
+using PosOdoo.Application.Idempotency;
+using PosOdoo.Infrastructure.Idempotency;
+using PosOdoo.Infrastructure.Odoo;
+
+namespace Microsoft.Extensions.DependencyInjection;
+
+public static class InfrastructureDependencyContainer
+{
+    public static IServiceCollection AddInfrastructureServices(
+        this IServiceCollection services, Action<OdooOptions> configureOdoo)
+    {
+        services.Configure(configureOdoo);
+
+        services.AddHttpClient<OdooJson2Client>((sp, http) =>
+        {
+            var options = sp.GetRequiredService<IOptions<OdooOptions>>().Value;
+            http.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
+            http.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+        });
+
+        services.AddScoped<IPosErpGateway, OdooPosGateway>();
+        services.AddSingleton<IIdempotencyStore, InMemoryIdempotencyStore>();
+        return services;
+    }
+}

@@ -1,0 +1,7 @@
+@api = http://localhost:5080
+
+### Login (las credenciales están en user-secrets)
+POST {{api}}/api/auth/login
+Content-Type: application/json
+
+{ "userName": "cajero", "password": "<tu contraseña>" }

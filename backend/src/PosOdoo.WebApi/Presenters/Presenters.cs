@@ -1,0 +1,107 @@
+using PosOdoo.Application.UseCases.GetActiveSession;
+using PosOdoo.Application.UseCases.GetDiscountPolicies;
+using PosOdoo.Application.UseCases.GetSaleDetail;
+using PosOdoo.Application.UseCases.RegisterSale;
+using PosOdoo.Application.UseCases.SearchProducts;
+using PosOdoo.Application.UseCases.SearchSales;
+using PosOdoo.Domain.Common;
+
+namespace PosOdoo.WebApi.Presenters;
+
+internal class SearchProductsPresenter : ISearchProductsOutputPort
+{
+    public IReadOnlyList<ProductDto> Products { get; private set; } = [];
+
+    public Task Handle(IEnumerable<CatalogProduct> products)
+    {
+        Products = products.Select(p => new ProductDto(
+            p.Id, p.Name, p.Code, p.Barcode, p.UnitPrice, p.TaxRatePercent,
+            Money.Round(p.UnitPrice * (1 + p.TaxRatePercent / 100m)),
+            p.QuantityAvailable)).ToList();
+        return Task.CompletedTask;
+    }
+}
+
+internal class GetActiveSessionPresenter : IGetActiveSessionOutputPort
+{
+    public PosSessionDto? Session { get; private set; }
+
+    public Task Handle(PosSessionInfo session)
+    {
+        Session = new PosSessionDto(session.Id, session.Name, session.State, session.ConfigId, session.ConfigName,
+            session.PaymentMethods.Where(m => m.IsSupported)
+                .Select(m => new PaymentMethodDto(m.Id, m.Name, m.Type)).ToList());
+        return Task.CompletedTask;
+    }
+}
+
+internal class GetDiscountPoliciesPresenter : IGetDiscountPoliciesOutputPort
+{
+    public IReadOnlyList<DiscountPolicyDto> Policies { get; private set; } = [];
+
+    public Task Handle(IEnumerable<IDiscountPolicy> policies)
+    {
+        Policies = policies.Select(p => new DiscountPolicyDto(p.Code, p.Description)).ToList();
+        return Task.CompletedTask;
+    }
+}
+
+internal class RegisterSalePresenter : IRegisterSaleOutputPort
+{
+    public RegisterSaleResultDto? Result { get; private set; }
+
+    public Task Handle(RegisterSaleResultDto result)
+    {
+        Result = result;
+        return Task.CompletedTask;
+    }
+}
+
+internal class SearchSalesPresenter : ISearchSalesOutputPort
+{
+    public PagedResultDto<SaleSummaryDto>? Result { get; private set; }
+
+    public Task Handle(IReadOnlyList<ErpSaleRecord> sales, int page, int pageSize, int totalCount)
+    {
+        Result = new PagedResultDto<SaleSummaryDto>(sales.Select(ToSummary).ToList(), page, pageSize, totalCount);
+        return Task.CompletedTask;
+    }
+
+    internal static SaleSummaryDto ToSummary(ErpSaleRecord s) =>
+        new(s.Id, s.Name, s.Reference, s.DateUtc, s.State, s.AmountTax, s.AmountTotal, s.AmountPaid, s.SessionName);
+}
+
+internal class GetSaleDetailPresenter : IGetSaleDetailOutputPort
+{
+    public SaleDetailDto? Detail { get; private set; }
+
+    public Task Handle(ErpSaleDetail detail)
+    {
+        Detail = new SaleDetailDto(
+            SearchSalesPresenter.ToSummary(detail.Header),
+            detail.Lines.Select(l => new SaleDetailLineDto(l.ProductId, l.ProductName, l.Quantity,
+                l.UnitPrice, l.DiscountPercent, l.Subtotal, l.Total)).ToList(),
+            detail.Payments.Select(p => new SalePaymentDto(p.PaymentMethod, p.Amount)).ToList());
+        return Task.CompletedTask;
+    }
+}
+
+internal static class PresentersDependencyContainer
+{
+    public static IServiceCollection AddPresenters(this IServiceCollection services)
+    {
+        services.AddScoped<SearchProductsPresenter>();
+        services.AddScoped<ISearchProductsOutputPort>(sp => sp.GetRequiredService<SearchProductsPresenter>());
+        services.AddScoped<GetActiveSessionPresenter>();
+        services.AddScoped<IGetActiveSessionOutputPort>(sp => sp.GetRequiredService<GetActiveSessionPresenter>());
+        services.AddScoped<GetDiscountPoliciesPresenter>();
+        services.AddScoped<IGetDiscountPoliciesOutputPort>(sp => sp.GetRequiredService<GetDiscountPoliciesPresenter>());
+        services.AddScoped<RegisterSalePresenter>();
+        services.AddScoped<IRegisterSaleOutputPort>(sp => sp.GetRequiredService<RegisterSalePresenter>());
+        services.AddScoped<SearchSalesPresenter>();
+        services.AddScoped<ISearchSalesOutputPort>(sp => sp.GetRequiredService<SearchSalesPresenter>());
+        services.AddScoped<GetSaleDetailPresenter>();
+        services.AddScoped<IGetSaleDetailOutputPort>(sp => sp.GetRequiredService<GetSaleDetailPresenter>());
+        return services;
+    }
+}

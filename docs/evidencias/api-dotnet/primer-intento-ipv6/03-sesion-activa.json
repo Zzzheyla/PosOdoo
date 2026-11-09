@@ -1,0 +1,13 @@
+﻿{
+    "prueba":  "03-sesion-activa",
+    "request":  {
+                    "method":  "GET",
+                    "url":  "http://localhost:5080/api/pos/sessions/active",
+                    "headers":  {
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  null
+                },
+    "status":  503,
+    "response":  null
+}

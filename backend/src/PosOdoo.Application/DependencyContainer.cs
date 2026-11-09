@@ -1,0 +1,36 @@
+using Microsoft.Extensions.DependencyInjection;
+using PosOdoo.Application.Discounts;
+using PosOdoo.Application.UseCases.GetActiveSession;
+using PosOdoo.Application.UseCases.GetDiscountPolicies;
+using PosOdoo.Application.UseCases.GetSaleDetail;
+using PosOdoo.Application.UseCases.RegisterSale;
+using PosOdoo.Application.UseCases.SearchProducts;
+using PosOdoo.Application.UseCases.SearchSales;
+
+namespace Microsoft.Extensions.DependencyInjection;
+
+public static class ApplicationDependencyContainer
+{
+    public static IServiceCollection AddApplicationServices(
+        this IServiceCollection services, Action<DiscountOptions> configureDiscounts)
+    {
+        services.Configure(configureDiscounts);
+
+        services.AddScoped<ISearchProductsInputPort, SearchProductsInteractor>();
+        services.AddScoped<IGetActiveSessionInputPort, GetActiveSessionInteractor>();
+        services.AddScoped<IGetDiscountPoliciesInputPort, GetDiscountPoliciesInteractor>();
+        services.AddScoped<IRegisterSaleInputPort, RegisterSaleInteractor>();
+        services.AddScoped<ISearchSalesInputPort, SearchSalesInteractor>();
+        services.AddScoped<IGetSaleDetailInputPort, GetSaleDetailInteractor>();
+
+        services.AddSingleton<RegisterSaleValidator>();
+        services.AddScoped<DiscountPolicyCatalog>();
+
+        // Estrategias de descuento: para agregar una nueva, crear la clase y registrarla aquí (RF-07).
+        services.AddSingleton<IDiscountPolicy, NoDiscountPolicy>();
+        services.AddSingleton<IDiscountPolicy, MinimumAmountDiscountPolicy>();
+        services.AddSingleton<IDiscountPolicy, VolumeDiscountPolicy>();
+
+        return services;
+    }
+}

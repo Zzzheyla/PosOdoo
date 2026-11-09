@@ -1,0 +1,13 @@
+﻿{
+    "prueba":  "04-productos",
+    "request":  {
+                    "method":  "GET",
+                    "url":  "http://localhost:5080/api/products",
+                    "headers":  {
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  null
+                },
+    "status":  503,
+    "response":  null
+}

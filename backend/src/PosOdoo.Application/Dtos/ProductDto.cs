@@ -1,0 +1,11 @@
+namespace PosOdoo.Application.Dtos;
+
+public record ProductDto(
+    int Id,
+    string Name,
+    string? Code,
+    string? Barcode,
+    decimal UnitPrice,
+    decimal TaxRatePercent,
+    decimal UnitPriceWithTax,
+    decimal? QuantityAvailable);

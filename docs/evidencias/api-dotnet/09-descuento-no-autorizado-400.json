@@ -1,0 +1,23 @@
+﻿{
+    "prueba":  "09-descuento-no-autorizado-400",
+    "request":  {
+                    "method":  "POST",
+                    "url":  "http://localhost:5080/api/sales",
+                    "headers":  {
+                                    "Idempotency-Key":  "485f703a-93fe-4938-9f35-aa65b5b7dec2",
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  {
+                                 "paymentMethodId":  1,
+                                 "discountCode":  "REGALO100",
+                                 "lines":  [
+                                               {
+                                                   "productId":  3,
+                                                   "quantity":  1
+                                               }
+                                           ]
+                             }
+                },
+    "status":  503,
+    "response":  null
+}

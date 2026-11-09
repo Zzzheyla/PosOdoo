@@ -1,0 +1,22 @@
+﻿{
+    "prueba":  "10-cantidad-cero-400",
+    "request":  {
+                    "method":  "POST",
+                    "url":  "http://localhost:5080/api/sales",
+                    "headers":  {
+                                    "Idempotency-Key":  "6f99a128-e95a-45c1-9184-0e8e27dbcd7f",
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  {
+                                 "lines":  [
+                                               {
+                                                   "productId":  3,
+                                                   "quantity":  0
+                                               }
+                                           ],
+                                 "paymentMethodId":  1
+                             }
+                },
+    "status":  400,
+    "response":  null
+}

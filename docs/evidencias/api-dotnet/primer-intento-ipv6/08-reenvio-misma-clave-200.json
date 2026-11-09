@@ -1,0 +1,29 @@
+﻿{
+    "prueba":  "08-reenvio-misma-clave-200",
+    "request":  {
+                    "method":  "POST",
+                    "url":  "http://localhost:5080/api/sales",
+                    "headers":  {
+                                    "Idempotency-Key":  "89e0bdfa-2a47-45e2-bea8-e13deeefca93",
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  {
+                                 "paymentMethodId":  1,
+                                 "discountCode":  "NINGUNO",
+                                 "lines":  [
+                                               {
+                                                   "unitPrice":  10,
+                                                   "quantity":  1,
+                                                   "productId":  3
+                                               },
+                                               {
+                                                   "unitPrice":  15,
+                                                   "quantity":  1,
+                                                   "productId":  4
+                                               }
+                                           ]
+                             }
+                },
+    "status":  503,
+    "response":  null
+}
