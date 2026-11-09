@@ -1,0 +1,23 @@
+﻿{
+    "prueba":  "C2-contar-por-uuid",
+    "fecha":  "2026-11-09T02:29:28",
+    "request":  {
+                    "method":  "POST",
+                    "url":  "http://localhost:8069/json/2/pos.order/search_count",
+                    "headers":  {
+                                    "X-Odoo-Database":  "pos_odoo",
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  {
+                                 "domain":  [
+                                                [
+                                                    "uuid",
+                                                    "=",
+                                                    "29e815d0-e9ab-452c-83c8-42864d3cbcd1"
+                                                ]
+                                            ]
+                             }
+                },
+    "status":  200,
+    "response":  "1"
+}

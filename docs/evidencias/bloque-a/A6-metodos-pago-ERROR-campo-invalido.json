@@ -1,0 +1,25 @@
+﻿{
+    "prueba":  "A6-metodos-pago",
+    "fecha":  "2026-11-09T02:25:14",
+    "request":  {
+                    "method":  "POST",
+                    "url":  "http://localhost:8069/json/2/pos.payment.method/search_read",
+                    "headers":  {
+                                    "X-Odoo-Database":  "pos_odoo",
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  {
+                                 "fields":  [
+                                                "id",
+                                                "name",
+                                                "is_cash_count",
+                                                "journal_id"
+                                            ],
+                                 "domain":  [
+
+                                            ]
+                             }
+                },
+    "status":  500,
+    "response":  "{\"name\": \"builtins.ValueError\", \"message\": \"Invalid field \u0027is_cash_count\u0027 on \u0027pos.payment.method\u0027\", \"arguments\": [\"Invalid field \u0027is_cash_count\u0027 on \u0027pos.payment.method\u0027\"], \"timestamp\": 1794209113, \"context\": {}, \"debug\": \"Traceback (most recent call last):\\n  File \\\"/usr/lib/python3/dist-packages/odoo/orm/models.py\\\", line 3201, in _determine_fields_to_fetch\\n    field = self._fields[field_name]\\n            ~~~~~~~~~~~~^^^^^^^^^^^^\\nKeyError: \u0027is_cash_count\u0027\\n\\nThe above exception was the direct cause of the following exception:\\n\\nTraceback (most recent call last):\\n  File \\\"/usr/lib/python3/dist-packages/odoo/http/router.py\\\", line 446, in serve_db\\n    return retrying(serve_func, env=request.env)\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/lib/python3/dist-packages/odoo/http/retrying.py\\\", line 56, in retrying\\n    result = func()\\n             ^^^^^^\\n  File \\\"/usr/lib/python3/dist-packages/odoo/http/router.py\\\", line 593, in serve_ir_http\\n    response = request.dispatcher.dispatch(rule.endpoint, args)\\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/lib/python3/dist-packages/odoo/http/dispatcher.py\\\", line 443, in dispatch\\n    result = self.request.registry[\u0027ir.http\u0027]._dispatch(endpoint)\\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/lib/python3/dist-packages/odoo/addons/base/models/ir_http.py\\\", line 483, in _dispatch\\n    result = endpoint(**request.params)\\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/lib/python3/dist-packages/odoo/http/routing_map.py\\\", line 218, in route_wrapper\\n    result = endpoint(self, *args, **params_ok)\\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/lib/python3/dist-packages/odoo/addons/rpc/controllers/json2.py\\\", line 86, in web_json_2_rpc\\n    result = func(records, **kwargs)\\n             ^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/lib/python3/dist-packages/odoo/orm/models.py\\\", line 5266, in search_read\\n    records = self.search_fetch(domain or [], fields, offset=offset, limit=limit, order=order)\\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/lib/python3/dist-packages/odoo/orm/models.py\\\", line 1485, in search_fetch\\n    fields_to_fetch = self._determine_fields_to_fetch(field_names)\\n                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/usr/lib/python3/dist-packages/odoo/orm/models.py\\\", line 3203, in _determine_fields_to_fetch\\n    raise ValueError(f\\\"Invalid field {field_name!r} on {self._name!r}\\\") from e\\nValueError: Invalid field \u0027is_cash_count\u0027 on \u0027pos.payment.method\u0027\\n\"}"
+}

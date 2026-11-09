@@ -1,0 +1,31 @@
+﻿{
+    "prueba":  "A4-sesion-abierta",
+    "fecha":  "2026-11-09T02:28:02",
+    "request":  {
+                    "method":  "POST",
+                    "url":  "http://localhost:8069/json/2/pos.session/search_read",
+                    "headers":  {
+                                    "X-Odoo-Database":  "pos_odoo",
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  {
+                                 "domain":  [
+                                                [
+                                                    "state",
+                                                    "=",
+                                                    "opened"
+                                                ]
+                                            ],
+                                 "limit":  5,
+                                 "fields":  [
+                                                "id",
+                                                "name",
+                                                "state",
+                                                "config_id",
+                                                "user_id"
+                                            ]
+                             }
+                },
+    "status":  200,
+    "response":  "[{\"id\": 2, \"name\": \"My Company/00001\", \"state\": \"opened\", \"config_id\": [1, \"My Company\"], \"user_id\": [2, \"Administrator\"]}]"
+}

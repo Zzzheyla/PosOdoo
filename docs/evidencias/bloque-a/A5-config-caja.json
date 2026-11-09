@@ -1,0 +1,26 @@
+﻿{
+    "prueba":  "A5-config-caja",
+    "fecha":  "2026-11-09T02:28:02",
+    "request":  {
+                    "method":  "POST",
+                    "url":  "http://localhost:8069/json/2/pos.config/search_read",
+                    "headers":  {
+                                    "X-Odoo-Database":  "pos_odoo",
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  {
+                                 "fields":  [
+                                                "id",
+                                                "name",
+                                                "payment_method_ids",
+                                                "pricelist_id",
+                                                "current_session_id"
+                                            ],
+                                 "domain":  [
+
+                                            ]
+                             }
+                },
+    "status":  200,
+    "response":  "[{\"id\": 1, \"name\": \"My Company\", \"payment_method_ids\": [1, 2, 3], \"pricelist_id\": false, \"current_session_id\": [2, \"My Company/00001\"]}]"
+}

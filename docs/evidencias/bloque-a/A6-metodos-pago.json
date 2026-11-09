@@ -1,0 +1,25 @@
+﻿{
+    "prueba":  "A6-metodos-pago",
+    "fecha":  "2026-11-09T02:28:02",
+    "request":  {
+                    "method":  "POST",
+                    "url":  "http://localhost:8069/json/2/pos.payment.method/search_read",
+                    "headers":  {
+                                    "X-Odoo-Database":  "pos_odoo",
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  {
+                                 "fields":  [
+                                                "id",
+                                                "name",
+                                                "type",
+                                                "journal_id"
+                                            ],
+                                 "domain":  [
+
+                                            ]
+                             }
+                },
+    "status":  200,
+    "response":  "[{\"id\": 1, \"name\": \"Efectivo\", \"type\": \"cash\", \"journal_id\": [9, \"Efectivo My Company\"]}, {\"id\": 2, \"name\": \"Tarjeta\", \"type\": \"bank\", \"journal_id\": [6, \"Bank\"]}, {\"id\": 3, \"name\": \"Cuenta de cliente\", \"type\": \"pay_later\", \"journal_id\": false}]"
+}

@@ -1,0 +1,32 @@
+﻿{
+    "prueba":  "B3-verificar-lineas",
+    "fecha":  "2026-11-09T02:29:27",
+    "request":  {
+                    "method":  "POST",
+                    "url":  "http://localhost:8069/json/2/pos.order.line/search_read",
+                    "headers":  {
+                                    "X-Odoo-Database":  "pos_odoo",
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  {
+                                 "fields":  [
+                                                "product_id",
+                                                "qty",
+                                                "price_unit",
+                                                "discount",
+                                                "price_subtotal",
+                                                "price_subtotal_incl",
+                                                "tax_ids"
+                                            ],
+                                 "domain":  [
+                                                [
+                                                    "order_id.uuid",
+                                                    "=",
+                                                    "29e815d0-e9ab-452c-83c8-42864d3cbcd1"
+                                                ]
+                                            ]
+                             }
+                },
+    "status":  200,
+    "response":  "[{\"id\": 1, \"product_id\": [3, \"[PROD-001] Cuaderno universitario\"], \"qty\": 1.0, \"price_unit\": 10.0, \"discount\": 0.0, \"price_subtotal\": 10.0, \"price_subtotal_incl\": 11.5, \"tax_ids\": [1]}, {\"id\": 2, \"product_id\": [4, \"[PROD-002] Bolígrafo azul\"], \"qty\": 1.0, \"price_unit\": 15.0, \"discount\": 0.0, \"price_subtotal\": 15.0, \"price_subtotal_incl\": 17.25, \"tax_ids\": [1]}]"
+}

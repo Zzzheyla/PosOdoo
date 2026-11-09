@@ -1,0 +1,17 @@
+﻿{
+    "prueba":  "A0-context_get",
+    "fecha":  "2026-11-09T02:28:01",
+    "request":  {
+                    "method":  "POST",
+                    "url":  "http://localhost:8069/json/2/res.users/context_get",
+                    "headers":  {
+                                    "X-Odoo-Database":  "pos_odoo",
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  {
+
+                             }
+                },
+    "status":  200,
+    "response":  "{\"lang\": \"es_EC\", \"tz\": \"America/Guayaquil\", \"uid\": 2}"
+}

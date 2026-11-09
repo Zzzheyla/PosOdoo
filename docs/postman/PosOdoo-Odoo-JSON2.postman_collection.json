@@ -1,0 +1,347 @@
+{
+  "info": {
+    "name": "PosOdoo - Odoo 20 JSON-2",
+    "description": "Pruebas de integracion del proyecto final. La API key va SOLO en la variable apiKey (Current value), nunca en el repositorio.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{apiKey}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8069"
+    },
+    {
+      "key": "db",
+      "value": "pos_odoo"
+    },
+    {
+      "key": "apiKey",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Bloque A - Lectura",
+      "item": [
+        {
+          "name": "A0 - Probar API key (context_get)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Odoo-Database",
+                "value": "{{db}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/json/2/res.users/context_get",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "json",
+                "2",
+                "res.users",
+                "context_get"
+              ]
+            },
+            "description": "Si responde 200 con lang/tz, la API key y la base son correctas."
+          }
+        },
+        {
+          "name": "A1 - Productos vendibles en POS",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Odoo-Database",
+                "value": "{{db}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"domain\": [\n    [\n      \"available_in_pos\",\n      \"=\",\n      true\n    ],\n    [\n      \"sale_ok\",\n      \"=\",\n      true\n    ]\n  ],\n  \"fields\": [\n    \"id\",\n    \"name\",\n    \"default_code\",\n    \"barcode\",\n    \"lst_price\",\n    \"taxes_id\",\n    \"qty_available\"\n  ],\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/json/2/product.product/search_read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "json",
+                "2",
+                "product.product",
+                "search_read"
+              ]
+            },
+            "description": "RF-01, RF-02, RN-03. Anotar los IDs reales y los taxes_id."
+          }
+        },
+        {
+          "name": "A2 - Buscar producto por nombre o codigo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Odoo-Database",
+                "value": "{{db}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"domain\": [\n    [\n      \"available_in_pos\",\n      \"=\",\n      true\n    ],\n    \"|\",\n    [\n      \"name\",\n      \"ilike\",\n      \"cuaderno\"\n    ],\n    [\n      \"default_code\",\n      \"ilike\",\n      \"cuaderno\"\n    ]\n  ],\n  \"fields\": [\n    \"id\",\n    \"name\",\n    \"default_code\",\n    \"lst_price\"\n  ],\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/json/2/product.product/search_read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "json",
+                "2",
+                "product.product",
+                "search_read"
+              ]
+            },
+            "description": "RF-02. Cambiar 'cuaderno' por el texto buscado."
+          }
+        },
+        {
+          "name": "A3 - Impuesto IVA 15% (411, B)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Odoo-Database",
+                "value": "{{db}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"domain\": [\n    [\n      \"type_tax_use\",\n      \"=\",\n      \"sale\"\n    ],\n    [\n      \"amount\",\n      \"=\",\n      15\n    ]\n  ],\n  \"fields\": [\n    \"id\",\n    \"name\",\n    \"amount\",\n    \"amount_type\",\n    \"price_include_override\",\n    \"price_include\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/json/2/account.tax/search_read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "json",
+                "2",
+                "account.tax",
+                "search_read"
+              ]
+            },
+            "description": "RF-05. Confirmar id y que el precio NO incluye el impuesto. Si un campo no existe, quitarlo de 'fields'."
+          }
+        },
+        {
+          "name": "A4 - Sesion POS abierta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Odoo-Database",
+                "value": "{{db}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"domain\": [\n    [\n      \"state\",\n      \"=\",\n      \"opened\"\n    ]\n  ],\n  \"fields\": [\n    \"id\",\n    \"name\",\n    \"state\",\n    \"config_id\",\n    \"user_id\"\n  ],\n  \"limit\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/json/2/pos.session/search_read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "json",
+                "2",
+                "pos.session",
+                "search_read"
+              ]
+            },
+            "description": "RF-10, P03. Debe devolver una sesion despues de abrir la caja."
+          }
+        },
+        {
+          "name": "A5 - Configuracion de la caja",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Odoo-Database",
+                "value": "{{db}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"domain\": [],\n  \"fields\": [\n    \"id\",\n    \"name\",\n    \"payment_method_ids\",\n    \"pricelist_id\",\n    \"current_session_id\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/json/2/pos.config/search_read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "json",
+                "2",
+                "pos.config",
+                "search_read"
+              ]
+            },
+            "description": "RF-10. Metodos de pago permitidos en la caja."
+          }
+        },
+        {
+          "name": "A6 - Metodos de pago",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Odoo-Database",
+                "value": "{{db}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"domain\": [],\n  \"fields\": [\n    \"id\",\n    \"name\",\n    \"is_cash_count\",\n    \"journal_id\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/json/2/pos.payment.method/search_read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "json",
+                "2",
+                "pos.payment.method",
+                "search_read"
+              ]
+            },
+            "description": "RF-10. Anotar el id de Efectivo."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bloque E - Historial",
+      "item": [
+        {
+          "name": "E1 - Ultimas ordenes POS",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Odoo-Database",
+                "value": "{{db}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"domain\": [],\n  \"fields\": [\n    \"id\",\n    \"name\",\n    \"uuid\",\n    \"state\",\n    \"date_order\",\n    \"amount_tax\",\n    \"amount_total\",\n    \"amount_paid\"\n  ],\n  \"order\": \"date_order desc\",\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/json/2/pos.order/search_read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "json",
+                "2",
+                "pos.order",
+                "search_read"
+              ]
+            },
+            "description": "RF-13. Historial de ventas."
+          }
+        }
+      ]
+    }
+  ]
+}

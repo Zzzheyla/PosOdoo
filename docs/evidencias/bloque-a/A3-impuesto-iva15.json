@@ -1,0 +1,35 @@
+﻿{
+    "prueba":  "A3-impuesto-iva15",
+    "fecha":  "2026-11-09T02:28:01",
+    "request":  {
+                    "method":  "POST",
+                    "url":  "http://localhost:8069/json/2/account.tax/search_read",
+                    "headers":  {
+                                    "X-Odoo-Database":  "pos_odoo",
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  {
+                                 "fields":  [
+                                                "id",
+                                                "name",
+                                                "amount",
+                                                "amount_type",
+                                                "price_include"
+                                            ],
+                                 "domain":  [
+                                                [
+                                                    "type_tax_use",
+                                                    "=",
+                                                    "sale"
+                                                ],
+                                                [
+                                                    "amount",
+                                                    "=",
+                                                    15
+                                                ]
+                                            ]
+                             }
+                },
+    "status":  200,
+    "response":  "[{\"id\": 1, \"name\": \"VAT 15% G\", \"amount\": 15.0, \"amount_type\": \"percent\", \"price_include\": false}, {\"id\": 2, \"name\": \"VAT 15% S\", \"amount\": 15.0, \"amount_type\": \"percent\", \"price_include\": false}, {\"id\": 3, \"name\": \"VAT 15% assets\", \"amount\": 15.0, \"amount_type\": \"percent\", \"price_include\": false}, {\"id\": 18, \"name\": \"VAT 15% REIMB\", \"amount\": 15.0, \"amount_type\": \"percent\", \"price_include\": false}]"
+}

@@ -1,0 +1,85 @@
+﻿{
+    "prueba":  "C1-reenvio-mismo-uuid",
+    "fecha":  "2026-11-09T02:29:28",
+    "request":  {
+                    "method":  "POST",
+                    "url":  "http://localhost:8069/json/2/pos.order/sync_from_ui",
+                    "headers":  {
+                                    "X-Odoo-Database":  "pos_odoo",
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  {
+                                 "orders":  [
+                                                {
+                                                    "uuid":  "29e815d0-e9ab-452c-83c8-42864d3cbcd1",
+                                                    "session_id":  2,
+                                                    "partner_id":  false,
+                                                    "state":  "paid",
+                                                    "lines":  [
+                                                                  [
+                                                                      0,
+                                                                      0,
+                                                                      {
+                                                                          "uuid":  "2e87cfb5-ad9f-4029-9a25-44a3a7082f20",
+                                                                          "product_id":  3,
+                                                                          "qty":  1,
+                                                                          "price_unit":  10,
+                                                                          "discount":  0,
+                                                                          "price_subtotal":  10,
+                                                                          "price_subtotal_incl":  11.5,
+                                                                          "tax_ids":  [
+                                                                                          [
+                                                                                              6,
+                                                                                              0,
+                                                                                              [
+                                                                                                  1
+                                                                                              ]
+                                                                                          ]
+                                                                                      ]
+                                                                      }
+                                                                  ],
+                                                                  [
+                                                                      0,
+                                                                      0,
+                                                                      {
+                                                                          "uuid":  "238926b9-6846-413e-a40a-a6d1864f40b5",
+                                                                          "product_id":  4,
+                                                                          "qty":  1,
+                                                                          "price_unit":  15,
+                                                                          "discount":  0,
+                                                                          "price_subtotal":  15,
+                                                                          "price_subtotal_incl":  17.25,
+                                                                          "tax_ids":  [
+                                                                                          [
+                                                                                              6,
+                                                                                              0,
+                                                                                              [
+                                                                                                  1
+                                                                                              ]
+                                                                                          ]
+                                                                                      ]
+                                                                      }
+                                                                  ]
+                                                              ],
+                                                    "payment_ids":  [
+                                                                        [
+                                                                            0,
+                                                                            0,
+                                                                            {
+                                                                                "uuid":  "b54c794a-faa1-4b9a-9f3e-94a4abdf6f30",
+                                                                                "payment_method_id":  1,
+                                                                                "amount":  28.75
+                                                                            }
+                                                                        ]
+                                                                    ],
+                                                    "amount_tax":  3.75,
+                                                    "amount_total":  28.75,
+                                                    "amount_paid":  28.75,
+                                                    "amount_return":  0
+                                                }
+                                            ]
+                             }
+                },
+    "status":  200,
+    "response":  "{\"pos.order\": [{\"id\": 1, \"display_name\": \"My Company - 000001\", \"message_is_follower\": true, \"message_follower_ids\": [12], \"message_partner_ids\": [3], \"message_ids\": [500, 499], \"has_message\": true, \"message_needaction\": false, \"message_needaction_counter\": 0, \"message_has_error\": false, \"message_has_error_counter\": 0, \"message_attachment_count\": 0, \"message_has_sms_error\": false, \"access_token\": \"05737686-9bf9-4410-a7b1-00e075d58683\", \"access_url\": \"#\", \"access_warning\": \"\", \"name\": \"My Company - 000001\", \"date_order\": \"2026-11-09 07:29:27\", \"user_id\": 2, \"amount_difference\": 0.0, \"amount_tax\": 3.75, \"amount_total\": 28.75, \"amount_paid\": 28.75, \"amount_return\": 0.0, \"margin\": 25.0, \"margin_percent\": 1.0, \"is_total_cost_computed\": true, \"lines\": [1, 2], \"company_id\": 1, \"country_code\": \"EC\", \"pricelist_id\": false, \"partner_id\": false, \"sequence_number\": 1, \"session_id\": 2, \"config_id\": 1, \"currency_id\": 1, \"currency_rate\": 1.0, \"is_refund\": false, \"state\": \"paid\", \"account_move\": false, \"preset_id\": false, \"floating_order_name\": false, \"general_customer_note\": false, \"internal_note\": false, \"nb_print\": 0, \"print_history\": false, \"pos_reference\": \"260-1-000001\", \"sale_journal\": 8, \"fiscal_position_id\": false, \"payment_ids\": [1], \"to_invoice\": false, \"preset_time\": false, \"is_singly_invoiced\": false, \"is_globally_invoiced\": false, \"is_tipped\": false, \"tip_amount\": 0.0, \"refund_orders_count\": 0, \"refunded_order_id\": false, \"has_refundable_lines\": true, \"ticket_code\": false, \"tracking_number\": \"1\", \"uuid\": \"29e815d0-e9ab-452c-83c8-42864d3cbcd1\", \"email\": \"\", \"mobile\": false, \"is_edited\": false, \"has_deleted_line\": false, \"available_payment_method_ids\": [1, 2, 3], \"invoice_status\": \"to_invoice\", \"reversed_move_ids\": [], \"source\": \"pos\", \"defer_invoice_pdf\": false, \"prep_order_ids\": [], \"create_uid\": 2, \"create_date\": \"2026-11-09 07:29:27\", \"write_uid\": 2, \"write_date\": \"2026-11-09 07:29:27\", \"online_payment_method_id\": false, \"next_online_payment_amount\": 0.0}], \"pos.payment\": [{\"id\": 1, \"display_name\": \"$ 28,75\", \"name\": false, \"pos_order_id\": 1, \"amount\": 28.75, \"amount_currency\": 0.0, \"currency_id\": 1, \"foreign_currency_id\": false, \"currency_rate\": 0.0, \"payment_method_id\": 1, \"payment_date\": \"2026-11-09 07:29:27\", \"partner_id\": false, \"session_id\": 2, \"user_id\": 2, \"company_id\": 1, \"card_type\": false, \"card_brand\": false, \"card_no\": false, \"cardholder_name\": false, \"payment_ref_no\": false, \"payment_method_authcode\": false, \"payment_method_issuer_bank\": false, \"payment_method_payment_mode\": false, \"transaction_id\": false, \"payment_status\": false, \"ticket\": false, \"is_change\": false, \"account_move_id\": false, \"uuid\": \"b54c794a-faa1-4b9a-9f3e-94a4abdf6f30\", \"qr_code\": false, \"create_uid\": 2, \"create_date\": \"2026-11-09 07:29:27\", \"write_uid\": 2, \"write_date\": \"2026-11-09 07:29:27\", \"online_account_payment_id\": false}], \"pos.order.line\": [{\"id\": 1, \"qty\": 1.0, \"attribute_value_ids\": [], \"custom_attribute_value_ids\": [], \"price_unit\": 10.0, \"uuid\": \"2e87cfb5-ad9f-4029-9a25-44a3a7082f20\", \"price_subtotal\": 10.0, \"price_subtotal_incl\": 11.5, \"order_id\": 1, \"note\": false, \"price_type\": \"original\", \"product_id\": 3, \"discount\": 0.0, \"tax_ids\": [1], \"customer_note\": false, \"refunded_qty\": 0.0, \"price_extra\": 0.0, \"full_product_name\": false, \"refunded_orderline_id\": false, \"combo_parent_id\": false, \"combo_line_ids\": [], \"combo_item_id\": false, \"refund_orderline_ids\": [], \"extra_tax_data\": false, \"write_date\": \"2026-11-09 07:29:27\", \"prep_line_ids\": []}, {\"id\": 2, \"qty\": 1.0, \"attribute_value_ids\": [], \"custom_attribute_value_ids\": [], \"price_unit\": 15.0, \"uuid\": \"238926b9-6846-413e-a40a-a6d1864f40b5\", \"price_subtotal\": 15.0, \"price_subtotal_incl\": 17.25, \"order_id\": 1, \"note\": false, \"price_type\": \"original\", \"product_id\": 4, \"discount\": 0.0, \"tax_ids\": [1], \"customer_note\": false, \"refunded_qty\": 0.0, \"price_extra\": 0.0, \"full_product_name\": false, \"refunded_orderline_id\": false, \"combo_parent_id\": false, \"combo_line_ids\": [], \"combo_item_id\": false, \"refund_orderline_ids\": [], \"extra_tax_data\": false, \"write_date\": \"2026-11-09 07:29:27\", \"prep_line_ids\": []}], \"product.attribute.custom.value\": [], \"account.move\": [], \"pos.prep.order\": [], \"pos.prep.line\": []}"
+}

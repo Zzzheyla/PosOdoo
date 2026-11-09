@@ -1,0 +1,37 @@
+﻿{
+    "prueba":  "B3-verificar-orden",
+    "fecha":  "2026-11-09T02:29:27",
+    "request":  {
+                    "method":  "POST",
+                    "url":  "http://localhost:8069/json/2/pos.order/search_read",
+                    "headers":  {
+                                    "X-Odoo-Database":  "pos_odoo",
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  {
+                                 "fields":  [
+                                                "id",
+                                                "name",
+                                                "pos_reference",
+                                                "uuid",
+                                                "state",
+                                                "session_id",
+                                                "amount_tax",
+                                                "amount_total",
+                                                "amount_paid",
+                                                "amount_return",
+                                                "lines",
+                                                "payment_ids"
+                                            ],
+                                 "domain":  [
+                                                [
+                                                    "uuid",
+                                                    "=",
+                                                    "29e815d0-e9ab-452c-83c8-42864d3cbcd1"
+                                                ]
+                                            ]
+                             }
+                },
+    "status":  200,
+    "response":  "[{\"id\": 1, \"name\": \"My Company - 000001\", \"pos_reference\": \"260-1-000001\", \"uuid\": \"29e815d0-e9ab-452c-83c8-42864d3cbcd1\", \"state\": \"paid\", \"session_id\": [2, \"My Company/00001\"], \"amount_tax\": 3.75, \"amount_total\": 28.75, \"amount_paid\": 28.75, \"amount_return\": 0.0, \"lines\": [1, 2], \"payment_ids\": [1]}]"
+}

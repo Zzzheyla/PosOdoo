@@ -1,0 +1,41 @@
+﻿{
+    "prueba":  "A2-buscar-producto",
+    "fecha":  "2026-11-09T02:28:01",
+    "request":  {
+                    "method":  "POST",
+                    "url":  "http://localhost:8069/json/2/product.product/search_read",
+                    "headers":  {
+                                    "X-Odoo-Database":  "pos_odoo",
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  {
+                                 "domain":  [
+                                                [
+                                                    "available_in_pos",
+                                                    "=",
+                                                    true
+                                                ],
+                                                "|",
+                                                [
+                                                    "name",
+                                                    "ilike",
+                                                    "cuaderno"
+                                                ],
+                                                [
+                                                    "default_code",
+                                                    "ilike",
+                                                    "cuaderno"
+                                                ]
+                                            ],
+                                 "limit":  20,
+                                 "fields":  [
+                                                "id",
+                                                "name",
+                                                "default_code",
+                                                "lst_price"
+                                            ]
+                             }
+                },
+    "status":  200,
+    "response":  "[{\"id\": 3, \"name\": \"Cuaderno universitario\", \"default_code\": \"PROD-001\", \"lst_price\": 10.0}]"
+}
