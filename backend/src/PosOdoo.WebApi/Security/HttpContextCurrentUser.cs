@@ -26,6 +26,7 @@ internal static class SecurityDependencyContainer
     {
         services.Configure(configure);
         services.AddHttpContextAccessor();
+        services.AddMemoryCache();
         services.AddScoped<ICurrentUser, HttpContextCurrentUser>();
         services.AddSingleton<JwtTokenFactory>();
         return services;
