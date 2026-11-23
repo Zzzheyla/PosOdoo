@@ -39,7 +39,7 @@ internal class SearchSalesInteractor(IPosErpGateway gateway, ICurrentUser curren
             c => char.IsLetter(c) || c == ' ',
             "El nombre del cliente", "letras y espacios", errors);
         string? identification = Check(request.Identification, "identification", MaxIdentificationLength,
-            c => c is >= '0' and <= '9', "La identificación", "números", errors);
+            c => c is >= '0' and <= '9' or >= 'A' and <= 'Z' or >= 'a' and <= 'z', "La identificación", "letras y números", errors);
         if (errors.Count > 0) throw new ValidationException(errors);
 
         DateTime? from = request.From?.ToUniversalTime();

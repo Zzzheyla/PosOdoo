@@ -65,7 +65,7 @@ export default function HistoryPage() {
             <FilterField id="f-customer" label="Cliente" placeholder="Ej. María López" value={filters.customer}
               kind="letters" max={Limits.searchMax} onChange={(v) => setFilter('customer', v)} />
             <FilterField id="f-identification" label="Identificación" placeholder="Ej. 1710034065" value={filters.identification}
-              kind="digits" max={Limits.identificationMax} onChange={(v) => setFilter('identification', v)} />
+              kind="alphanumeric" max={Limits.identificationMax} onChange={(v) => setFilter('identification', v)} />
             {isManager && (
               <div className="col-md-3">
                 <label htmlFor="f-cashier" className="form-label small fw-semibold text-secondary mb-1">Cajero</label>
