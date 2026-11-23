@@ -284,5 +284,7 @@ electrónica del SRI (fuera del alcance, sección 12 del enunciado); por eso el 
 - **Mis ventas:** N.º de orden e identificación solo admiten números; el cliente solo letras y espacios (sin números ni caracteres especiales).
   Las mismas reglas se validan en la API.
 - **Stock:** el inventario vive en Odoo (módulo `pos_stock`). El POS muestra «Stock: N» o «Agotado», no deja agregar más unidades de las que hay
-  y la API rechaza (400) cualquier venta que pida más. Las instalaciones nuevas ya lo traen; en una base existente:
+  y la API rechaza (400) cualquier venta que pida más. Si el stock cambia en Odoo, la pantalla lo refleja sola en ~4 s
+  (`GET /api/products/stock?ids=`): solo cambia el número, sin spinner, sin recargar la lista y sin tocar las cantidades del carrito;
+  si el stock baja de lo que hay en el carrito, aparece el aviso y la venta no se puede guardar. Las instalaciones nuevas ya lo traen; en una base existente:
   `powershell -ExecutionPolicy Bypass -File .\scripts\instalar-inventario.ps1` (con 1 millón de productos tarda ~7 minutos, una sola vez).

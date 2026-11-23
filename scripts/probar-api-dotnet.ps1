@@ -85,6 +85,8 @@ Call "12-cajero-venta-con-cedula-201" POST "/api/sales" @{ paymentMethodId = $ef
 Call "13-efectivo-insuficiente-400" POST "/api/sales" @{ paymentMethodId = $efectivo; cashReceived = 20; lines = $lines } (AuthHeaders $tc (NewKey)) | Out-Null
 Call "14-cedula-invalida-400" POST "/api/sales" @{ paymentMethodId = $efectivo; lines = $lines; customer = @{ identification = "1710034064"; name = "X" } } (AuthHeaders $tc (NewKey)) | Out-Null
 Call "15-descuento-no-autorizado-400" POST "/api/sales" @{ paymentMethodId = $efectivo; discountCode = "REGALO100"; lines = $lines } (AuthHeaders $tc (NewKey)) | Out-Null
+Call "04b-stock-en-vivo-200" GET "/api/products/stock?ids=$($prods[0].id),$($prods[1].id)" -headers (AuthHeaders $tc) | Out-Null
+Call "04c-stock-ids-invalidos-400" GET "/api/products/stock?ids=abc" -headers (AuthHeaders $tc) | Out-Null
 # Stock: pedir una unidad más de las que hay en Odoo se rechaza (solo si el producto controla inventario).
 $conStock = $prods | Where-Object { $_.tracksStock } | Select-Object -First 1
 if ($conStock) { Call "16b-stock-insuficiente-400" POST "/api/sales" @{ paymentMethodId = $efectivo; cashReceived = 99999; lines = @(@{ productId = $conStock.id; quantity = [int]$conStock.quantityAvailable + 1 }) } (AuthHeaders $tc (NewKey)) | Out-Null }
