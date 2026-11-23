@@ -2,19 +2,21 @@
 import { Cart } from '../../domain/Cart'
 import { IdentificationType, validateIdentification } from '../../domain/identification'
 import { cashPayment } from '../../domain/payment'
-import { sellableStock } from '../../domain/stock'
+import { sellableStock, withStock } from '../../domain/stock'
 import { useDependencies } from '../../ioc/DependencyContext'
 import { saleValidator } from '../../validation/validators/saleValidator'
 import { useModelValidation } from './useModelValidation'
 
 const emptySearch = { name: '', code: '', barcode: '' }
+/** Cada cuántos segundos se consulta el stock de lo que el cajero tiene a la vista (sin spinner ni recargar la lista). */
+export const STOCK_REFRESH_MS = 4000
 
 /**
  * ViewModel de la pantalla de venta. Orquesta los casos de uso y expone estado listo para la vista.
  * La lógica de negocio está en Cart (dominio) y checkoutSale (aplicación), no aquí.
  */
 export function useSaleViewModel() {
-  const { searchProducts, listCategories, loadSaleSetup, createCheckout, findCustomer } = useDependencies()
+  const { searchProducts, listCategories, refreshStock, loadSaleSetup, createCheckout, findCustomer } = useDependencies()
   const checkout = useMemo(() => createCheckout(), [createCheckout])
 
   const [setup, setSetup] = useState({ status: 'loading', session: null, discounts: [], error: null })
@@ -210,6 +212,50 @@ export function useSaleViewModel() {
   const validation = useModelValidation(saleValidator, saleModel)
 
   const canCharge = validation.isValid && submit.status !== 'submitting'
+
+  // Stock en vivo: si cambia en Odoo, el número se actualiza solo. No cambia la lista, ni las cantidades del carrito,
+  // ni muestra spinner; si el stock baja de lo que hay en el carrito, aparece el aviso y la venta no se puede guardar.
+  const live = useRef({ products: [], cart, submitting: false, busy: false })
+  live.current.products = catalog.products
+  live.current.cart = cart
+  live.current.submitting = submit.status === 'submitting'
+  const touchValidation = validation.touch
+  useEffect(() => {
+    const tick = async () => {
+      const state = live.current
+      if (document.hidden || state.busy || state.submitting) return
+      const ids = [...state.products.map((p) => p.id), ...state.cart.lines.map((l) => l.product.id)]
+      if (ids.length === 0) return
+      state.busy = true
+      try {
+        const byId = new Map((await refreshStock(ids)).map((s) => [s.id, s]))
+        setCatalog((c) => {
+          const products = c.products.map((p) => withStock(p, byId.get(p.id)))
+          return products.every((p, i) => p === c.products[i]) ? c : { ...c, products }
+        })
+        const next = live.current.cart.withStock(byId)
+        if (next !== live.current.cart) {
+          setCart((c) => c.withStock(byId))
+          next.lines.forEach((l, i) => {
+            const stock = sellableStock(l.product)
+            if (stock !== null && l.quantity > stock) touchValidation(`lines[${i}].quantity`)
+          })
+        }
+      } catch {
+        // Sin conexión o error momentáneo: se conserva lo que hay en pantalla y se reintenta en el siguiente ciclo.
+      } finally {
+        state.busy = false
+      }
+    }
+    const id = setInterval(tick, STOCK_REFRESH_MS)
+    document.addEventListener('visibilitychange', tick)
+    window.addEventListener('focus', tick)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', tick)
+      window.removeEventListener('focus', tick)
+    }
+  }, [refreshStock, touchValidation])
 
   const confirmSale = async () => {
     if (submit.status === 'submitting') return // evita doble clic (RN-08)
