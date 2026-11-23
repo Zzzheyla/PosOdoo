@@ -1,4 +1,4 @@
-# POS integrado con Odoo 20 Community
+﻿# POS integrado con Odoo 20 Community
 
 Proyecto integrador de **Patrones de Software** — Universidad Técnica de Ambato (FISEI).
 Autora: Sheyla Pacha.
@@ -58,7 +58,7 @@ con respuesta **< 1 s** · **bloqueo de usuarios desde Odoo** · **publicado en 
 | Método | Ruta | Uso | Rol |
 |---|---|---|---|
 | POST | `/api/auth/login` | Login con cuenta de Odoo; devuelve JWT con el rol | — |
-| GET | `/api/products?search=` | Catálogo vendible en el POS (RF-01, RF-02) | Ambos |
+| GET | `/api/products?name=&code=&barcode=&categoryId=` | Catálogo vendible en el POS con un filtro por campo (nombre sin tildes, código, código de barras) y stock de Odoo (RF-01, RF-02) | Ambos |
 | GET | `/api/pos/sessions/active` | Caja abierta y métodos de pago (RF-10) | Ambos |
 | GET | `/api/discounts` | Descuentos habilitados (RF-06) | Ambos |
 | GET | `/api/customers/{identificacion}` | Buscar cliente por cédula, RUC o pasaporte | Ambos |
@@ -276,3 +276,13 @@ se enciende (`pg_prewarm`), así que la primera consulta después de abrir Docke
 El PDF lo arma la API .NET (`PosOdoo.Infrastructure/Pdf`) con los datos que Odoo tiene registrados, sin librerías externas.
 El nombre de la empresa y el título se cambian en `appsettings.json` → `Documents` (`CompanyName`, `Title`). No es la factura
 electrónica del SRI (fuera del alcance, sección 12 del enunciado); por eso el título por defecto es *Comprobante de venta*.
+
+### Buscadores por campo e inventario (stock)
+
+- **Vender:** un buscador por campo (nombre, código y código de barras) que se combinan; busca mientras se escribe, el nombre ignora tildes
+  (`boli` encuentra «Bolígrafo») y solo acepta los caracteres de su campo. Muestra 50 resultados como máximo (el cajero busca, no recorre un millón).
+- **Mis ventas:** N.º de orden e identificación solo admiten números; el cliente solo letras y espacios (sin números ni caracteres especiales).
+  Las mismas reglas se validan en la API.
+- **Stock:** el inventario vive en Odoo (módulo `pos_stock`). El POS muestra «Stock: N» o «Agotado», no deja agregar más unidades de las que hay
+  y la API rechaza (400) cualquier venta que pida más. Las instalaciones nuevas ya lo traen; en una base existente:
+  `powershell -ExecutionPolicy Bypass -File .\scripts\instalar-inventario.ps1` (con 1 millón de productos tarda ~7 minutos, una sola vez).
