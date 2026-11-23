@@ -1,6 +1,8 @@
+import { ConfirmMessages as M } from '../../../resources/messages'
 import { useSaleViewModel } from '../../viewmodels/useSaleViewModel'
 import CartPanel from '../components/CartPanel'
 import CheckoutPanel from '../components/CheckoutPanel'
+import ConfirmDialog from '../components/ConfirmDialog'
 import ProductCatalog from '../components/ProductCatalog'
 import SessionBanner from '../components/SessionBanner'
 
@@ -14,13 +16,20 @@ export default function SalePage() {
       <div className="row g-3">
         <div className="col-lg-7">
           <ProductCatalog catalog={vm.catalog} search={vm.search} onSearch={vm.setSearch} onAdd={vm.addProduct}
-            cart={vm.cart} disabled={locked} onRetry={vm.retrySearch} />
+            cart={vm.cart} disabled={locked} onRetry={vm.retrySearch}
+            categories={vm.categories} categoryId={vm.categoryId} onCategory={vm.setCategoryId} />
         </div>
         <div className="col-lg-5 d-flex flex-column gap-3">
-          <CartPanel cart={vm.cart} cartError={vm.cartError} onQuantity={vm.changeQuantity} onRemove={vm.removeProduct} disabled={locked} />
+          <CartPanel vm={vm} disabled={locked} />
           <CheckoutPanel vm={vm} />
         </div>
       </div>
+
+      <ConfirmDialog show={!!vm.pendingRemoval} title={M.RemoveTitle}
+        message={vm.pendingRemoval ? M.RemoveMessage(vm.pendingRemoval.product.name) : ''}
+        confirmText={M.RemoveButton} onConfirm={vm.confirmRemove} onCancel={vm.cancelRemove} />
+      <ConfirmDialog show={vm.clearOpen} title={M.ClearTitle} message={M.ClearMessage}
+        confirmText={M.ClearButton} onConfirm={vm.confirmClear} onCancel={vm.cancelClear} />
     </>
   )
 }
