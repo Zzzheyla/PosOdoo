@@ -1,20 +1,32 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
+import { Limits } from '../../../validation/textRules'
+import { loginValidator } from '../../../validation/validators/loginValidator'
+import { filtered } from '../../inputFilters'
 import { useAuth } from '../../viewmodels/AuthContext'
+import { useModelValidation } from '../../viewmodels/useModelValidation'
 import ErrorAlert from '../components/ErrorAlert'
+import FieldError from '../components/FieldError'
 
 export default function LoginPage() {
-  const { user, login } = useAuth()
+  const { user, login, notice } = useAuth()
   const [form, setForm] = useState({ login: '', password: '' })
   const [state, setState] = useState({ busy: false, error: null })
+  const validation = useModelValidation(loginValidator, form)
 
   if (user) return <Navigate to="/" replace />
 
+  const change = (field) => (value) => {
+    validation.touch(field)
+    setForm((f) => ({ ...f, [field]: value }))
+  }
+
   const submit = async (e) => {
     e.preventDefault()
+    if (!validation.validateAll()) return
     setState({ busy: true, error: null })
     try {
-      await login(form.login, form.password)
+      await login(form.login.trim(), form.password)
     } catch (error) {
       setState({ busy: false, error })
     }
@@ -29,16 +41,25 @@ export default function LoginPage() {
             <h1 className="h4 mt-2 mb-0">POS Odoo</h1>
             <p className="text-secondary small mb-0">Ingrese con la cuenta que le asignó el administrador</p>
           </div>
+          {notice && !state.error && (
+            <div className="alert alert-warning py-2 small" role="alert">
+              <i className="bi bi-shield-lock me-1" />{notice}
+            </div>
+          )}
           <ErrorAlert error={state.error} />
           <div className="mb-3">
             <label htmlFor="login" className="form-label">Correo</label>
-            <input id="login" type="email" className="form-control" autoComplete="username" value={form.login} maxLength={100}
-              onChange={(e) => setForm({ ...form, login: e.target.value })} autoFocus />
+            <input id="login" type="text" inputMode="email" autoComplete="username" value={form.login} maxLength={Limits.emailMax}
+              className={`form-control ${validation.errorsFor('login').length ? 'is-invalid' : ''}`}
+              onChange={filtered('email', Limits.emailMax, change('login'))} autoFocus />
+            <FieldError messages={validation.errorsFor('login')} />
           </div>
           <div className="mb-4">
             <label htmlFor="pwd" className="form-label">Contraseña</label>
-            <input id="pwd" type="password" className="form-control" autoComplete="current-password" value={form.password} maxLength={200}
-              onChange={(e) => setForm({ ...form, password: e.target.value })} />
+            <input id="pwd" type="password" autoComplete="current-password" value={form.password} maxLength={Limits.passwordMax}
+              className={`form-control ${validation.errorsFor('password').length ? 'is-invalid' : ''}`}
+              onChange={(e) => change('password')(e.target.value.slice(0, Limits.passwordMax))} />
+            <FieldError messages={validation.errorsFor('password')} />
           </div>
           <button type="submit" className="btn btn-primary w-100" disabled={state.busy}>
             {state.busy ? <span className="spinner-border spinner-border-sm" /> : 'Ingresar'}
