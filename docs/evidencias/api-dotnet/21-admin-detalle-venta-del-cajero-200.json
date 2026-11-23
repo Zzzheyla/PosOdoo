@@ -1,0 +1,13 @@
+﻿{
+    "prueba":  "21-admin-detalle-venta-del-cajero-200",
+    "request":  {
+                    "method":  "GET",
+                    "url":  "http://localhost:5080/api/sales/12",
+                    "headers":  {
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  null
+                },
+    "status":  200,
+    "response":  "{\"header\":{\"id\":12,\"name\":\"My Company - 000007\",\"reference\":\"260-1-000007\",\"dateUtc\":\"2026-11-17T04:15:34Z\",\"state\":\"paid\",\"tax\":3.75,\"total\":28.75,\"amountPaid\":28.75,\"change\":21.25,\"sessionName\":\"My Company/00001\",\"cashierName\":\"Carlos Cajero\",\"customerName\":\"Consumidor final\"},\"customerIdentification\":\"9999999999999\",\"lines\":[{\"productId\":3,\"productName\":\"[PROD-001] Cuaderno universitario\",\"quantity\":1.0,\"unitPrice\":10.0,\"discountPercent\":0.0,\"subtotal\":10.0,\"total\":11.5},{\"productId\":4,\"productName\":\"[PROD-002] Bolígrafo azul\",\"quantity\":1.0,\"unitPrice\":15.0,\"discountPercent\":0.0,\"subtotal\":15.0,\"total\":17.25}],\"payments\":[{\"paymentMethod\":\"Efectivo\",\"amount\":50.0,\"isChange\":false},{\"paymentMethod\":\"Efectivo\",\"amount\":-21.25,\"isChange\":true}]}"
+}

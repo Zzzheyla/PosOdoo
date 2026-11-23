@@ -1,5 +1,6 @@
 using PosOdoo.Domain.Common;
 using PosOdoo.Domain.Discounts;
+using PosOdoo.Domain.Payments;
 using PosOdoo.Domain.Products;
 
 namespace PosOdoo.Domain.Sales;
@@ -24,6 +25,15 @@ public class SaleAggregate
     public SaleState State { get; private set; } = SaleState.Draft;
     public string DiscountCode { get; private set; } = "";
     public int? ErpOrderId { get; private set; }
+
+    /// <summary>Usuario de Odoo (cajero) que realiza la venta.</summary>
+    public int? CashierUserId { get; private set; }
+
+    /// <summary>Cliente en Odoo (res.partner): Consumidor Final o el cliente identificado.</summary>
+    public int? CustomerPartnerId { get; private set; }
+    public string CustomerName { get; private set; } = "";
+
+    public SalePayment? Payment { get; private set; }
     public string? ErpOrderName { get; private set; }
 
     public IReadOnlyCollection<SaleLine> Lines => LinesField;
@@ -71,12 +81,40 @@ public class SaleAggregate
         DiscountCode = policyCode;
     }
 
+    /// <summary>Registra qué cajero realiza la venta.</summary>
+    public void AssignCashier(int userId)
+    {
+        EnsureState(SaleState.Draft, "Una venta confirmada no se puede modificar.");
+        if (userId <= 0)
+            throw new DomainException(nameof(CashierUserId), "La venta requiere un cajero identificado.");
+        CashierUserId = userId;
+    }
+
+    /// <summary>Asocia el comprador (Consumidor Final o cliente identificado).</summary>
+    public void AssignCustomer(int partnerId, string name)
+    {
+        EnsureState(SaleState.Draft, "Una venta confirmada no se puede modificar.");
+        if (partnerId <= 0)
+            throw new DomainException(nameof(CustomerPartnerId), "La venta requiere un cliente.");
+        CustomerPartnerId = partnerId;
+        CustomerName = name;
+    }
+
+    /// <summary>Define el pago sobre el total final (después del descuento).</summary>
+    public void SetPayment(PaymentKind kind, decimal? cashReceived)
+    {
+        EnsureState(SaleState.Draft, "Una venta confirmada no se puede modificar.");
+        Payment = kind == PaymentKind.Cash ? SalePayment.Cash(Total, cashReceived) : SalePayment.Exact(Total);
+    }
+
     /// <summary>Confirma la venta. Desde aquí ya no se edita (RN-01, RN-06).</summary>
     public void Confirm()
     {
         EnsureState(SaleState.Draft, "La venta ya fue confirmada.");
         if (LinesField.Count == 0)
             throw new DomainException(nameof(Lines), "La venta debe contener al menos un producto.");
+        if (Payment is null || Payment.Total != Total)
+            throw new DomainException(nameof(Payment), "La venta debe tener un pago calculado sobre su total final.");
         State = SaleState.Confirmed;
     }
 

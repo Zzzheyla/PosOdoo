@@ -6,3 +6,6 @@ global using PosOdoo.Domain.Common;
 global using PosOdoo.Domain.Discounts;
 global using PosOdoo.Domain.Products;
 global using PosOdoo.Domain.Sales;
+global using PosOdoo.Application.Security;
+global using PosOdoo.Domain.Customers;
+global using PosOdoo.Domain.Payments;

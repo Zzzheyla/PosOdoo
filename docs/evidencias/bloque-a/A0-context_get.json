@@ -1,6 +1,6 @@
 ﻿{
     "prueba":  "A0-context_get",
-    "fecha":  "2026-11-09T02:28:01",
+    "fecha":  "2026-11-16T22:54:18",
     "request":  {
                     "method":  "POST",
                     "url":  "http://localhost:8069/json/2/res.users/context_get",
@@ -13,5 +13,5 @@
                              }
                 },
     "status":  200,
-    "response":  "{\"lang\": \"es_EC\", \"tz\": \"America/Guayaquil\", \"uid\": 2}"
+    "response":  "{\"lang\": \"es_EC\", \"tz\": \"America/Guayaquil\", \"uid\": 5}"
 }

@@ -1,14 +1,8 @@
 namespace PosOdoo.WebApi.Security;
 
-public class OperatorAccount
-{
-    public string UserName { get; set; } = "";
-    public string Password { get; set; } = "";
-}
-
 /// <summary>
-/// Configuración de autenticación del operador del POS. SecurityKey y las contraseñas
-/// van en user-secrets, nunca en appsettings.json (RNF-09).
+/// Configuración del JWT que la API entrega al frontend. SecurityKey va en user-secrets (RNF-09).
+/// Los usuarios NO se configuran aquí: son las cuentas de Odoo que crea el administrador.
 /// </summary>
 public class AuthOptions
 {
@@ -18,9 +12,12 @@ public class AuthOptions
     public string Audience { get; set; } = "PosOdoo.Frontend";
     public string SecurityKey { get; set; } = "";
     public int ExpirationMinutes { get; set; } = 480;
-    public List<OperatorAccount> Operators { get; set; } = [];
 }
 
-public record LoginDto(string UserName, string Password);
+public record TokenDto(string AccessToken, DateTime ExpiresAtUtc, int UserId, string UserName, string DisplayName, string Role);
 
-public record TokenDto(string AccessToken, DateTime ExpiresAtUtc, string UserName);
+public static class PosClaims
+{
+    public const string UserId = "uid";
+    public const string ManagerPolicy = "PosManager";
+}

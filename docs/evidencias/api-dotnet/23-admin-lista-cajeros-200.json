@@ -1,0 +1,13 @@
+﻿{
+    "prueba":  "23-admin-lista-cajeros-200",
+    "request":  {
+                    "method":  "GET",
+                    "url":  "http://localhost:5080/api/cashiers",
+                    "headers":  {
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  null
+                },
+    "status":  200,
+    "response":  "[{\"userId\":2,\"name\":\"Administrator\",\"role\":\"Administrador\"},{\"userId\":6,\"name\":\"Ana Administradora\",\"role\":\"Administrador\"},{\"userId\":7,\"name\":\"Carlos Cajero\",\"role\":\"Cajero\"},{\"userId\":5,\"name\":\"Integración POS\",\"role\":\"Administrador\"}]"
+}

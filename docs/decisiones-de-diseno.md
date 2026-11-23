@@ -81,6 +81,28 @@ El estado de la venta (`SaleState`) se modela con un **enum y transiciones valid
 
 ---
 
+## D4. Quién puede entrar al POS y qué puede ver cada uno
+
+**Problema.** Solo debe entrar a la caja quien tenga una cuenta creada por el administrador; cada venta debe quedar a nombre de quien la hizo; el cajero no debe ver las ventas de otros, el administrador sí. Si la API tuviera su propia tabla de usuarios habría dos lugares donde dar de alta y de baja personas, y Odoo no sabría quién vendió.
+
+**Alternativas.**
+
+| Alternativa | Ventaja | Desventaja |
+|---|---|---|
+| Usuarios propios en la API (tabla o configuración) | Independiente de Odoo | Duplica cuentas; desactivar a alguien en Odoo no lo saca del POS; la venta en Odoo no tiene cajero real |
+| Que el frontend llame a Odoo con la sesión del cajero | Sin backend de identidad | Viola la arquitectura (el navegador hablaría con Odoo) y expone Odoo |
+| **Odoo como directorio de identidad + autorización por roles en la API** | Una sola fuente de cuentas y roles; todo se refleja en Odoo | La API depende de Odoo para el login |
+
+**Solución.** Puerto **`IUserDirectory`** (Application) con su adaptador **`OdooUserDirectory`** (Infrastructure), otra aplicación del patrón **Gateway/Adapter**: valida usuario y contraseña con `/web/session/authenticate` y obtiene el rol con `res.users.has_group` (*Punto de venta / Usuario* → **Cajero**, *Administrador* → **Administrador**). El rol viaja en el JWT (*claims-based authorization*) y los casos de uso lo consultan mediante el puerto **`ICurrentUser`** (como `IUserService` en NorthWind), así la regla "un cajero solo ve sus ventas" vive en **Application** y se prueba sin HTTP. La venta se envía a Odoo con `user_id` = cajero autenticado. La API sigue usando la API key de un **usuario de integración** (no la del administrador), como pide la sección 13.
+
+**Consecuencias.** + El administrador gestiona todo desde Odoo: crear, cambiar de rol o desactivar a un cajero tiene efecto inmediato en el próximo login. + Cada venta en Odoo muestra el cajero real. + La seguridad está en la API: el frontend solo oculta opciones. − Un JWT ya emitido sigue siendo válido hasta que vence (8 h), aunque el usuario se desactive; se mitigaría con tokens más cortos o verificando el estado en cada operación.
+
+**Código.** `PosOdoo.Application/Security/*`, `UseCases/Login`, `UseCases/SearchSales`, `UseCases/GetSaleDetail`, `PosOdoo.Infrastructure/Odoo/OdooUserDirectory.cs`, `PosOdoo.WebApi/Security/*`.
+
+**Prueba.** `RoleTests` (login por rol, cuenta sin rol de POS → 403, contraseña incorrecta → 401, cajero solo sus ventas, cajero → 403 en venta ajena, solo el administrador lista cajeros). Real: `docs/evidencias/api-dotnet/18` a `23`.
+
+---
+
 ## Otras decisiones menores
 
 | Decisión | Categoría | Motivo |
@@ -89,4 +111,7 @@ El estado de la venta (`SaleState`) se modela con un **enum y transiciones valid
 | `ProblemDetails` único (`PosExceptionHandler`) | Práctica / patrón Exception Translator | Errores consistentes (RNF-08) sin trazas internas. |
 | Redondeo por línea (`Money.Round`) | Regla de dominio | Coincide con Odoo (*round per line*): 25,00 + 3,75 = 28,75 en ambos. |
 | `Cart` inmutable en el frontend | Práctica | Encaja con el estado de React y se prueba sin DOM (P07). |
-| Proxy de Vite para `/api` | Configuración | Un solo origen en el navegador; sin CORS en desarrollo. |
+| Proxy de Vite para `/api` | Configuración | Un solo origen en el navegador; sin CORS y sin exponer Odoo, también con dos computadoras. |
+| `CustomerIdentification` (cédula, RUC, pasaporte) | Objeto de valor (DDD) | La regla de Ecuador (módulo 10 y 11) vive en el dominio, no en el formulario; el frontend repite la validación solo para avisar antes. |
+| `SalePayment` (efectivo recibido y cambio) | Objeto de valor (DDD) | El cambio se calcula sobre el total final ya con descuento; en Odoo se envía como `amount_return` negativo, igual que el POS web (verificado). |
+| Consumidor Final por defecto | Regla de negocio (Ecuador) | Se usa el cliente de la localización (RUC 9999999999999); un cliente identificado se busca y, si no existe, se crea en Odoo. |

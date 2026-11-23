@@ -24,6 +24,13 @@ export default function SaleDetailPage() {
                 <div className="h5 mb-1">{data.header.name}</div>
                 <div className="small text-secondary">Referencia {data.header.reference} · {data.header.sessionName}</div>
                 <div className="small text-secondary">{formatDate(data.header.dateUtc)}</div>
+                <div className="small mt-2"><i className="bi bi-person-badge me-1" />Cajero: <strong>{data.header.cashierName}</strong></div>
+                <div className="small">
+                  <i className="bi bi-person me-1" />Cliente: <strong>{data.header.customerName}</strong>
+                  {data.customerIdentification && data.customerIdentification !== '9999999999999' && (
+                    <span className="text-secondary"> · {data.customerIdentification}</span>
+                  )}
+                </div>
               </div>
               <div className="col-sm-6 text-sm-end">
                 <span className={`badge fs-6 ${ORDER_STATE_BADGES[data.header.state] ?? 'text-bg-secondary'}`}>
@@ -60,7 +67,10 @@ export default function SaleDetailPage() {
                 <h2 className="h6 mt-3">Pagos</h2>
                 <ul className="list-unstyled small mb-0">
                   {data.payments.map((p, i) => (
-                    <li key={i} className="d-flex justify-content-between"><span>{p.paymentMethod}</span><span>{formatMoney(p.amount)}</span></li>
+                    <li key={i} className="d-flex justify-content-between">
+                      <span>{p.isChange ? 'Cambio entregado' : `${p.paymentMethod} (recibido)`}</span>
+                      <span>{formatMoney(p.amount)}</span>
+                    </li>
                   ))}
                 </ul>
               </div>

@@ -11,7 +11,12 @@ public static class PosSessionController
         {
             await inputPort.Handle(ct);
             return Results.Ok(presenter.Session);
-        }).WithTags("Sesión POS").RequireAuthorization();
+        })
+        .WithTags("Sesión POS").RequireAuthorization()
+        .WithSummary("Consultar la caja abierta y sus métodos de pago (RF-10)")
+        .Produces<PosSessionDto>()
+        .ProducesProblem(StatusCodes.Status409Conflict)
+        .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
         return app;
     }
 }

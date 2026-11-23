@@ -39,3 +39,9 @@ public class SaleNotConfirmedException(string message, int? erpOrderId = null) :
 {
     public int? ErpOrderId => erpOrderId;
 }
+
+/// <summary>Usuario o contraseña incorrectos (HTTP 401).</summary>
+public class AuthenticationFailedException(string message) : Exception(message);
+
+/// <summary>El usuario está identificado pero no tiene permiso para esta operación (HTTP 403).</summary>
+public class ForbiddenException(string message) : Exception(message);

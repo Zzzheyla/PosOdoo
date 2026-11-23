@@ -58,4 +58,42 @@ describe('Caso de uso Cobrar venta (sin React ni HTTP)', () => {
     const { checkout } = setup(async () => ({ ...paid, state: 'draft' }))
     await expect(checkout.confirm({ cart, paymentMethodId: 1 })).rejects.toMatchObject({ kind: ErrorKind.Rejected })
   })
+
+  it('envía el efectivo recibido y el cliente identificado', async () => {
+    const { salesGateway, checkout } = setup(async () => paid)
+    const customer = { identificationType: 'cedula', identification: '1710034065', name: 'Cliente' }
+
+    await checkout.confirm({ cart, paymentMethodId: 1, paymentType: 'cash', cashReceived: '50', customer })
+
+    expect(salesGateway.register.mock.calls[0][0]).toMatchObject({ cashReceived: 50, customer })
+  })
+
+  it('sin cliente no envía customer (Consumidor Final)', async () => {
+    const { salesGateway, checkout } = setup(async () => paid)
+    await checkout.confirm({ cart, paymentMethodId: 1 })
+    expect(salesGateway.register.mock.calls[0][0].customer).toBeUndefined()
+  })
+
+  it('no envía la venta si el efectivo no alcanza', async () => {
+    const { salesGateway, checkout } = setup(async () => paid)
+    await expect(checkout.confirm({ cart, paymentMethodId: 1, paymentType: 'cash', cashReceived: 20 }))
+      .rejects.toMatchObject({ kind: ErrorKind.Validation })
+    expect(salesGateway.register).not.toHaveBeenCalled()
+  })
+
+  it('no envía la venta con una cédula inválida', async () => {
+    const { salesGateway, checkout } = setup(async () => paid)
+    const customer = { identificationType: 'cedula', identification: '1710034064', name: 'X' }
+    await expect(checkout.confirm({ cart, paymentMethodId: 1, customer })).rejects.toMatchObject({ kind: ErrorKind.Validation })
+    expect(salesGateway.register).not.toHaveBeenCalled()
+  })
+
+  it('si cambia el cliente, es otra venta y usa otra clave', async () => {
+    const uncertain = new OperationError({ kind: ErrorKind.Uncertain, message: 'x' })
+    const { salesGateway, checkout } = setup(vi.fn().mockRejectedValueOnce(uncertain).mockResolvedValue(paid))
+    await expect(checkout.confirm({ cart, paymentMethodId: 1 })).rejects.toBe(uncertain)
+    await checkout.confirm({ cart, paymentMethodId: 1, customer: { identificationType: 'cedula', identification: '1710034065' } })
+    expect(salesGateway.register.mock.calls.map((c) => c[1])).toEqual(['key-1', 'key-2'])
+  })
 })
+

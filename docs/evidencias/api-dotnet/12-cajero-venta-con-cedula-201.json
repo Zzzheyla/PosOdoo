@@ -1,0 +1,35 @@
+﻿{
+    "prueba":  "12-cajero-venta-con-cedula-201",
+    "request":  {
+                    "method":  "POST",
+                    "url":  "http://localhost:5080/api/sales",
+                    "headers":  {
+                                    "Idempotency-Key":  "2538773d-6251-4a01-ac64-15e7c5308987",
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  {
+                                 "paymentMethodId":  1,
+                                 "lines":  [
+                                               {
+                                                   "unitPrice":  10,
+                                                   "quantity":  1,
+                                                   "productId":  3
+                                               },
+                                               {
+                                                   "unitPrice":  15,
+                                                   "quantity":  1,
+                                                   "productId":  4
+                                               }
+                                           ],
+                                 "customer":  {
+                                                  "email":  "maria.lopez@example.com",
+                                                  "name":  "MarÃ­a LÃ³pez",
+                                                  "identification":  "0926687856",
+                                                  "identificationType":  "cedula"
+                                              },
+                                 "cashReceived":  30
+                             }
+                },
+    "status":  201,
+    "response":  "{\"idempotencyKey\":\"2538773d-6251-4a01-ac64-15e7c5308987\",\"orderId\":13,\"orderName\":\"My Company - 000008\",\"reference\":\"260-1-000008\",\"state\":\"paid\",\"subtotal\":25.00,\"tax\":3.75,\"total\":28.75,\"amountReceived\":30.00,\"change\":1.25,\"cashierName\":\"Carlos Cajero\",\"customerName\":\"MarÃ­a LÃ³pez\",\"discountCode\":\"NINGUNO\",\"replayed\":false}"
+}

@@ -1,0 +1,29 @@
+﻿{
+    "prueba":  "13-efectivo-insuficiente-400",
+    "request":  {
+                    "method":  "POST",
+                    "url":  "http://localhost:5080/api/sales",
+                    "headers":  {
+                                    "Idempotency-Key":  "37385f75-1c13-4028-beb0-29fd4166607e",
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  {
+                                 "paymentMethodId":  1,
+                                 "lines":  [
+                                               {
+                                                   "unitPrice":  10,
+                                                   "quantity":  1,
+                                                   "productId":  3
+                                               },
+                                               {
+                                                   "unitPrice":  15,
+                                                   "quantity":  1,
+                                                   "productId":  4
+                                               }
+                                           ],
+                                 "cashReceived":  20
+                             }
+                },
+    "status":  400,
+    "response":  "{\"title\":\"Datos no válidos\",\"status\":400,\"detail\":\"Corrija los errores indicados e intente de nuevo.\",\"errors\":[{\"propertyName\":\"CashReceived\",\"message\":\"El efectivo recibido ($20,00) no alcanza para el total ($28,75). Faltan $8,75.\"}]}"
+}

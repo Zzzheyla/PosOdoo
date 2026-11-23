@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.Extensions.Options;
 using PosOdoo.Application.Gateways;
+using PosOdoo.Domain.Customers;
 using PosOdoo.Domain.Products;
 
 namespace PosOdoo.Infrastructure.Odoo;
@@ -15,7 +16,10 @@ public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> option
         ["id", "name", "default_code", "barcode", "lst_price", "taxes_id", "available_in_pos", "sale_ok", "qty_available"];
 
     static readonly string[] OrderFields =
-        ["id", "name", "pos_reference", "uuid", "state", "date_order", "amount_tax", "amount_total", "amount_paid", "session_id"];
+        ["id", "name", "pos_reference", "uuid", "state", "date_order", "amount_tax", "amount_total", "amount_paid",
+         "amount_return", "session_id", "user_id", "partner_id"];
+
+    static readonly string[] PartnerFields = ["id", "name", "vat", "email"];
 
     public async Task<IReadOnlyList<CatalogProduct>> SearchProducts(string? search, int limit, CancellationToken ct = default)
     {
@@ -134,7 +138,9 @@ public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> option
             // El uuid de Odoo es la clave de idempotencia: Odoo ignora un segundo envío con el mismo uuid.
             ["uuid"] = sale.IdempotencyKey,
             ["session_id"] = registration.SessionId,
-            ["partner_id"] = false,
+            // Cajero y cliente: la venta queda en Odoo a nombre de quien la hizo y de quien compró.
+            ["user_id"] = sale.CashierUserId!.Value,
+            ["partner_id"] = sale.CustomerPartnerId!.Value,
             ["state"] = "paid",
             ["lines"] = sale.Lines.Select(l => new object[]
             {
@@ -156,13 +162,16 @@ public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> option
                 {
                     ["uuid"] = Guid.NewGuid().ToString(),
                     ["payment_method_id"] = registration.PaymentMethodId,
-                    ["amount"] = sale.Total
+                    // En efectivo se registra lo que entregó el cliente...
+                    ["amount"] = sale.Payment!.AmountReceived
                 } }
             },
             ["amount_tax"] = sale.Tax,
             ["amount_total"] = sale.Total,
-            ["amount_paid"] = sale.Total,
-            ["amount_return"] = 0
+            ["amount_paid"] = sale.Payment.AmountReceived,
+            // ...y el cambio va NEGATIVO: Odoo crea la línea de vuelto (is_change) y la orden queda pagada
+            // por el total. Mismo criterio que el POS web de Odoo 20 (verificado en docs/evidencias).
+            ["amount_return"] = -sale.Payment.Change
         };
 
         await client.Call("pos.order", "sync_from_ui", new { orders = new[] { order } }, ct);
@@ -181,9 +190,12 @@ public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> option
             "Odoo aceptó la petición pero la venta no aparece registrada.", requestMayHaveBeenProcessed: true);
     }
 
-    public async Task<(IReadOnlyList<ErpSaleRecord> Items, int TotalCount)> SearchSales(int offset, int limit, CancellationToken ct = default)
+    public async Task<(IReadOnlyList<ErpSaleRecord> Items, int TotalCount)> SearchSales(
+        int offset, int limit, int? cashierUserId, CancellationToken ct = default)
     {
-        object[] domain = [new object[] { "config_id", "=", options.Value.PosConfigId }];
+        List<object> domain = [new object[] { "config_id", "=", options.Value.PosConfigId }];
+        if (cashierUserId is int cashier)
+            domain.Add(new object[] { "user_id", "=", cashier });
         var rows = await client.Call("pos.order", "search_read", new
         {
             domain,
@@ -215,11 +227,25 @@ public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> option
         var payments = await client.Call("pos.payment", "search_read", new
         {
             domain = new object[] { new object[] { "pos_order_id", "=", id } },
-            fields = new[] { "payment_method_id", "amount" }
+            fields = new[] { "payment_method_id", "amount", "is_change" },
+            order = "id asc"
         }, ct);
 
+        var header = MapOrder(row);
+        string? identification = null;
+        if (header.CustomerPartnerId > 0)
+        {
+            var partner = (await client.Call("res.partner", "search_read", new
+            {
+                domain = new object[] { new object[] { "id", "=", header.CustomerPartnerId } },
+                fields = PartnerFields
+            }, ct)).EnumerateArray().FirstOrDefault();
+            if (partner.ValueKind == JsonValueKind.Object) identification = partner.GetText("vat");
+        }
+
         return new ErpSaleDetail(
-            MapOrder(row),
+            header,
+            identification,
             lines.EnumerateArray().Select(l =>
             {
                 var product = l.GetMany2One("product_id");
@@ -228,19 +254,79 @@ public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> option
                     l.GetDecimal("price_subtotal"), l.GetDecimal("price_subtotal_incl"));
             }).ToList(),
             payments.EnumerateArray()
-                .Select(p => new ErpPayment(p.GetMany2One("payment_method_id").Name, p.GetDecimal("amount")))
+                .Select(p => new ErpPayment(p.GetMany2One("payment_method_id").Name, p.GetDecimal("amount"), p.GetBool("is_change")))
                 .ToList());
     }
 
-    static ErpSaleRecord MapOrder(JsonElement o) => new(
-        o.GetInt("id"),
-        o.GetText("name") ?? "",
-        o.GetText("pos_reference") ?? "",
-        o.GetText("uuid") ?? "",
-        o.GetText("state") ?? "",
-        o.GetUtcDate("date_order"),
-        o.GetDecimal("amount_tax"),
-        o.GetDecimal("amount_total"),
-        o.GetDecimal("amount_paid"),
-        o.GetMany2One("session_id").Name);
+    public async Task<ErpCustomer> GetFinalConsumer(CancellationToken ct = default) =>
+        await FindCustomer(CustomerIdentification.FinalConsumerNumber, ct)
+        ?? throw new ErpRejectedException(
+            "No existe el cliente \"Consumidor final\" (RUC 9999999999999) en Odoo. Revise la localización de Ecuador.");
+
+    public async Task<ErpCustomer?> FindCustomer(string identification, CancellationToken ct = default)
+    {
+        var rows = await client.Call("res.partner", "search_read", new
+        {
+            domain = new object[] { new object[] { "vat", "=", identification } },
+            fields = PartnerFields,
+            order = "id asc",
+            limit = 1
+        }, ct);
+        var row = rows.EnumerateArray().FirstOrDefault();
+        return row.ValueKind == JsonValueKind.Object ? MapPartner(row) : null;
+    }
+
+    public async Task<ErpCustomer> CreateCustomer(NewCustomer customer, CancellationToken ct = default)
+    {
+        var values = new Dictionary<string, object>
+        {
+            ["name"] = customer.Name,
+            ["vat"] = customer.Identification.Number,
+            ["is_company"] = customer.Identification.IsCompany,
+            ["customer_rank"] = 1
+        };
+        if (!string.IsNullOrWhiteSpace(customer.Email)) values["email"] = customer.Email;
+        if (await GetCountryId("EC", ct) is int ecuador && customer.Identification.Type != IdentificationType.Pasaporte)
+            values["country_id"] = ecuador;
+
+        var ids = await client.Call("res.partner", "create", new { vals_list = new[] { values } }, ct);
+        int id = ids.EnumerateArray().First().GetInt32();
+        return new ErpCustomer(id, customer.Name, customer.Identification.Number, customer.Email);
+    }
+
+    async Task<int?> GetCountryId(string code, CancellationToken ct)
+    {
+        var row = (await client.Call("res.country", "search_read", new
+        {
+            domain = new object[] { new object[] { "code", "=", code } },
+            fields = new[] { "id" },
+            limit = 1
+        }, ct)).EnumerateArray().FirstOrDefault();
+        return row.ValueKind == JsonValueKind.Object ? row.GetInt("id") : null;
+    }
+
+    static ErpCustomer MapPartner(JsonElement p) =>
+        new(p.GetInt("id"), p.GetText("name") ?? "", p.GetText("vat"), p.GetText("email"));
+
+    static ErpSaleRecord MapOrder(JsonElement o)
+    {
+        var cashier = o.GetMany2One("user_id");
+        var customer = o.GetMany2One("partner_id");
+        return new(
+            o.GetInt("id"),
+            o.GetText("name") ?? "",
+            o.GetText("pos_reference") ?? "",
+            o.GetText("uuid") ?? "",
+            o.GetText("state") ?? "",
+            o.GetUtcDate("date_order"),
+            o.GetDecimal("amount_tax"),
+            o.GetDecimal("amount_total"),
+            o.GetDecimal("amount_paid"),
+            o.GetDecimal("amount_return"),
+            o.GetMany2One("session_id").Name,
+            cashier.Id,
+            cashier.Name,
+            customer.Id,
+            customer.Id > 0 ? customer.Name : "Consumidor final");
+    }
 }

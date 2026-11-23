@@ -1,4 +1,4 @@
-# Bloque B y C: registrar una venta POS real con sync_from_ui y reenviarla (idempotencia).
+﻿# Bloque B y C: registrar una venta POS real con sync_from_ui y reenviarla (idempotencia).
 # Usa la misma funcion de evidencias del Bloque A. La API key nunca se imprime.
 param(
   [string]$KeyFile = "$HOME\Desktop\odoo-api-key.txt",

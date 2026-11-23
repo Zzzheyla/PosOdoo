@@ -9,7 +9,10 @@ public record SaleSummaryDto(
     decimal Tax,
     decimal Total,
     decimal AmountPaid,
-    string? SessionName);
+    decimal Change,
+    string? SessionName,
+    string CashierName,
+    string CustomerName);
 
 public record PagedResultDto<T>(IReadOnlyList<T> Items, int Page, int PageSize, int TotalCount);
 
@@ -22,9 +25,11 @@ public record SaleDetailLineDto(
     decimal Subtotal,
     decimal Total);
 
-public record SalePaymentDto(string PaymentMethod, decimal Amount);
+/// <param name="IsChange">true si es la línea de cambio (vuelto) entregado al cliente.</param>
+public record SalePaymentDto(string PaymentMethod, decimal Amount, bool IsChange);
 
 public record SaleDetailDto(
     SaleSummaryDto Header,
+    string? CustomerIdentification,
     IReadOnlyList<SaleDetailLineDto> Lines,
     IReadOnlyList<SalePaymentDto> Payments);

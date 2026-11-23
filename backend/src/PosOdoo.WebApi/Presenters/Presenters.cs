@@ -1,10 +1,16 @@
+using PosOdoo.Application.Security;
+using PosOdoo.Application.UseCases.FindCustomer;
 using PosOdoo.Application.UseCases.GetActiveSession;
+using PosOdoo.Application.UseCases.GetCashiers;
 using PosOdoo.Application.UseCases.GetDiscountPolicies;
 using PosOdoo.Application.UseCases.GetSaleDetail;
+using PosOdoo.Application.UseCases.Login;
 using PosOdoo.Application.UseCases.RegisterSale;
 using PosOdoo.Application.UseCases.SearchProducts;
 using PosOdoo.Application.UseCases.SearchSales;
 using PosOdoo.Domain.Common;
+using PosOdoo.Domain.Customers;
+using PosOdoo.WebApi.Security;
 
 namespace PosOdoo.WebApi.Presenters;
 
@@ -68,7 +74,8 @@ internal class SearchSalesPresenter : ISearchSalesOutputPort
     }
 
     internal static SaleSummaryDto ToSummary(ErpSaleRecord s) =>
-        new(s.Id, s.Name, s.Reference, s.DateUtc, s.State, s.AmountTax, s.AmountTotal, s.AmountPaid, s.SessionName);
+        new(s.Id, s.Name, s.Reference, s.DateUtc, s.State, s.AmountTax, s.AmountTotal, s.AmountPaid, s.AmountReturn,
+            s.SessionName, s.CashierName, s.CustomerName);
 }
 
 internal class GetSaleDetailPresenter : IGetSaleDetailOutputPort
@@ -79,9 +86,45 @@ internal class GetSaleDetailPresenter : IGetSaleDetailOutputPort
     {
         Detail = new SaleDetailDto(
             SearchSalesPresenter.ToSummary(detail.Header),
+            detail.CustomerIdentification,
             detail.Lines.Select(l => new SaleDetailLineDto(l.ProductId, l.ProductName, l.Quantity,
                 l.UnitPrice, l.DiscountPercent, l.Subtotal, l.Total)).ToList(),
-            detail.Payments.Select(p => new SalePaymentDto(p.PaymentMethod, p.Amount)).ToList());
+            detail.Payments.Select(p => new SalePaymentDto(p.PaymentMethod, p.Amount, p.IsChange)).ToList());
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>Presenta el inicio de sesión como un JWT (detalle de la capa web, no de Application).</summary>
+public class LoginPresenter(JwtTokenFactory tokenFactory) : ILoginOutputPort
+{
+    public TokenDto? Token { get; private set; }
+
+    public Task Handle(DirectoryUser user, PosRole role)
+    {
+        Token = tokenFactory.Create(user, role);
+        return Task.CompletedTask;
+    }
+}
+
+internal class GetCashiersPresenter : IGetCashiersOutputPort
+{
+    public IReadOnlyList<CashierDto> Cashiers { get; private set; } = [];
+
+    public Task Handle(IEnumerable<DirectoryUser> users)
+    {
+        Cashiers = users.Select(u => new CashierDto(u.UserId, u.Name, (u.Role ?? PosRole.Cashier).ToName())).ToList();
+        return Task.CompletedTask;
+    }
+}
+
+internal class FindCustomerPresenter : IFindCustomerOutputPort
+{
+    public CustomerDto? Customer { get; private set; }
+
+    public Task Handle(ErpCustomer customer, CustomerIdentification identification)
+    {
+        Customer = new CustomerDto(customer.PartnerId, customer.Name, identification.Number,
+            identification.Type.ToString(), customer.Email);
         return Task.CompletedTask;
     }
 }
@@ -102,6 +145,12 @@ internal static class PresentersDependencyContainer
         services.AddScoped<ISearchSalesOutputPort>(sp => sp.GetRequiredService<SearchSalesPresenter>());
         services.AddScoped<GetSaleDetailPresenter>();
         services.AddScoped<IGetSaleDetailOutputPort>(sp => sp.GetRequiredService<GetSaleDetailPresenter>());
+        services.AddScoped<LoginPresenter>();
+        services.AddScoped<ILoginOutputPort>(sp => sp.GetRequiredService<LoginPresenter>());
+        services.AddScoped<GetCashiersPresenter>();
+        services.AddScoped<IGetCashiersOutputPort>(sp => sp.GetRequiredService<GetCashiersPresenter>());
+        services.AddScoped<FindCustomerPresenter>();
+        services.AddScoped<IFindCustomerOutputPort>(sp => sp.GetRequiredService<FindCustomerPresenter>());
         return services;
     }
 }

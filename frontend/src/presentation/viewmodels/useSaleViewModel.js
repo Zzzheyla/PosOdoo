@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Cart } from '../../domain/Cart'
+import { IdentificationType, validateIdentification } from '../../domain/identification'
+import { cashPayment } from '../../domain/payment'
 import { useDependencies } from '../../ioc/DependencyContext'
 
 /**
@@ -7,7 +9,7 @@ import { useDependencies } from '../../ioc/DependencyContext'
  * La lógica de negocio está en Cart (dominio) y checkoutSale (aplicación), no aquí.
  */
 export function useSaleViewModel() {
-  const { searchProducts, loadSaleSetup, createCheckout } = useDependencies()
+  const { searchProducts, loadSaleSetup, createCheckout, findCustomer } = useDependencies()
   const checkout = useMemo(() => createCheckout(), [createCheckout])
 
   const [setup, setSetup] = useState({ status: 'loading', session: null, discounts: [], error: null })
@@ -16,6 +18,8 @@ export function useSaleViewModel() {
   const [cart, setCart] = useState(Cart.empty())
   const [paymentMethodId, setPaymentMethodId] = useState(null)
   const [discountCode, setDiscountCode] = useState('NINGUNO')
+  const [cashReceived, setCashReceived] = useState('')
+  const [customer, setCustomer] = useState(emptyCustomer)
   const [submit, setSubmit] = useState({ status: 'idle', result: null, error: null })
   const [cartError, setCartError] = useState(null)
   const searchSeq = useRef(0)
@@ -68,11 +72,69 @@ export function useSaleViewModel() {
   const removeProduct = (productId) => applyCart((c) => c.remove(productId))
   const changeQuantity = (productId, quantity) => applyCart((c) => c.setQuantity(productId, quantity))
 
+  // --- Pago
+  const paymentMethod = setup.session?.paymentMethods.find((m) => m.id === paymentMethodId) ?? null
+  const paymentType = paymentMethod?.type === 'cash' ? 'cash' : 'bank'
+  const cash = cashPayment(cart.totals.total, cashReceived)
+  const hasDiscount = discountCode && discountCode !== 'NINGUNO'
+
+  // --- Cliente: Consumidor Final o identificado con cédula, RUC o pasaporte
+  const customerError =
+    customer.mode === 'identified' && customer.number.trim()
+      ? validateIdentification(customer.type, customer.number)
+      : null
+
+  const updateCustomer = (changes) =>
+    setCustomer((c) => {
+      const next = { ...c, ...changes }
+      if ('number' in changes || 'type' in changes) next.lookup = { status: 'idle', found: null, error: null }
+      return next
+    })
+
+  const searchCustomer = async () => {
+    if (customerError || !customer.number.trim()) return
+    setCustomer((c) => ({ ...c, lookup: { status: 'searching', found: null, error: null } }))
+    try {
+      const found = await findCustomer(customer.type, customer.number)
+      setCustomer((c) => ({ ...c, lookup: { status: found ? 'found' : 'notfound', found, error: null } }))
+    } catch (error) {
+      setCustomer((c) => ({ ...c, lookup: { status: 'error', found: null, error } }))
+    }
+  }
+
+  const customerPayload = () => {
+    if (customer.mode !== 'identified') return null
+    const found = customer.lookup.found
+    return {
+      identificationType: customer.type,
+      identification: customer.number.trim().toUpperCase(),
+      name: found?.name ?? customer.name.trim(),
+      email: found ? undefined : customer.email.trim() || undefined,
+    }
+  }
+
+  const customerReady =
+    customer.mode === 'final' ||
+    (!customerError && customer.number.trim() !== '' &&
+      (customer.lookup.status === 'found' || (customer.lookup.status === 'notfound' && customer.name.trim().length >= 3)))
+
+  const cashReady = paymentType !== 'cash' || cashReceived === '' || hasDiscount || cash.isEnough
+
+  const canCharge =
+    !cart.isEmpty && !!setup.session && !!paymentMethodId && customerReady && cashReady && submit.status !== 'submitting'
+
   const confirmSale = async () => {
     if (submit.status === 'submitting') return // evita doble clic (RN-08)
     setSubmit({ status: 'submitting', result: null, error: null })
     try {
-      const result = await checkout.confirm({ cart, paymentMethodId, discountCode })
+      const result = await checkout.confirm({
+        cart,
+        paymentMethodId,
+        paymentType,
+        cashReceived: paymentType === 'cash' ? cashReceived : null,
+        discountCode,
+        customer: customerPayload(),
+      })
       setSubmit({ status: 'success', result, error: null })
     } catch (error) {
       setSubmit({ status: 'error', result: null, error })
@@ -83,6 +145,8 @@ export function useSaleViewModel() {
     checkout.reset()
     setCart(Cart.empty())
     setDiscountCode('NINGUNO')
+    setCashReceived('')
+    setCustomer(emptyCustomer)
     setSubmit({ status: 'idle', result: null, error: null })
     runSearch(search)
   }
@@ -93,7 +157,19 @@ export function useSaleViewModel() {
     cart, cartError, addProduct, removeProduct, changeQuantity,
     paymentMethodId, setPaymentMethodId,
     discountCode, setDiscountCode,
+    paymentType, cashReceived, setCashReceived, cash, hasDiscount,
+    customer, setCustomerMode: (mode) => updateCustomer({ mode }), updateCustomer, searchCustomer, customerError,
+    canCharge,
     submit, confirmSale, newSale,
     pendingKey: checkout.pendingKey,
   }
+}
+
+const emptyCustomer = {
+  mode: 'final', // 'final' = Consumidor Final, 'identified' = con cédula, RUC o pasaporte
+  type: IdentificationType.Cedula,
+  number: '',
+  name: '',
+  email: '',
+  lookup: { status: 'idle', found: null, error: null },
 }

@@ -1,0 +1,13 @@
+﻿{
+    "prueba":  "20-cajero-detalle-venta-ajena-403",
+    "request":  {
+                    "method":  "GET",
+                    "url":  "http://localhost:5080/api/sales/14",
+                    "headers":  {
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  null
+                },
+    "status":  403,
+    "response":  "{\"title\":\"Acceso denegado\",\"status\":403,\"detail\":\"Solo puede consultar las ventas que usted registró.\"}"
+}

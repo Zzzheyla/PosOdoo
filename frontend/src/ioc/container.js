@@ -1,12 +1,15 @@
 import { createAuthentication } from '../application/usecases/authentication'
 import { createCheckout } from '../application/usecases/checkoutSale'
+import { createFindCustomer } from '../application/usecases/customers'
 import { createLoadSaleSetup } from '../application/usecases/loadSaleSetup'
 import { createSalesHistory } from '../application/usecases/salesHistory'
 import { createSearchProducts } from '../application/usecases/searchProducts'
 import { createAuthGateway } from '../infrastructure/gateways/authGateway'
+import { createCustomersGateway } from '../infrastructure/gateways/customersGateway'
 import { createPosGateway } from '../infrastructure/gateways/posGateway'
 import { createProductsGateway } from '../infrastructure/gateways/productsGateway'
 import { createSalesGateway } from '../infrastructure/gateways/salesGateway'
+import { createUsersGateway } from '../infrastructure/gateways/usersGateway'
 import { createHttpClient } from '../infrastructure/http/httpClient'
 import { tokenStorage } from '../infrastructure/storage/tokenStorage'
 
@@ -26,12 +29,15 @@ const productsGateway = createProductsGateway(http)
 const posGateway = createPosGateway(http)
 const salesGateway = createSalesGateway(http)
 const authGateway = createAuthGateway(http, tokenStorage)
+const customersGateway = createCustomersGateway(http)
+const usersGateway = createUsersGateway(http)
 
 export const container = Object.freeze({
   auth: createAuthentication({ authGateway }),
   searchProducts: createSearchProducts({ productsGateway }),
   loadSaleSetup: createLoadSaleSetup({ posGateway }),
-  salesHistory: createSalesHistory({ salesGateway }),
+  salesHistory: createSalesHistory({ salesGateway, usersGateway }),
+  findCustomer: createFindCustomer({ customersGateway }),
   /** Una instancia por pantalla de venta: guarda la clave de la operación pendiente. */
   createCheckout: () => createCheckout({ salesGateway, newKey: () => crypto.randomUUID() }),
 })

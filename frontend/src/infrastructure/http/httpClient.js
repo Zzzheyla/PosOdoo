@@ -68,8 +68,10 @@ export function toOperationError(status, problem) {
   const base = { title, fieldErrors, retryable: Boolean(problem?.retryable) }
 
   if (status === 400) return new OperationError({ ...base, kind: ErrorKind.Validation, message: detail || 'Revise los datos ingresados.' })
-  if (status === 401 || status === 403)
+  if (status === 401)
     return new OperationError({ ...base, kind: ErrorKind.Unauthorized, message: detail || 'Su sesión expiró. Vuelva a iniciar sesión.' })
+  if (status === 403)
+    return new OperationError({ ...base, kind: ErrorKind.Forbidden, message: detail || 'No tiene permiso para realizar esta operación.' })
   if (status === 404) return new OperationError({ ...base, kind: ErrorKind.NotFound, message: detail || 'No se encontró la información solicitada.' })
   if (status === 409) return new OperationError({ ...base, kind: ErrorKind.Conflict, message: detail || 'La operación no se puede realizar en este momento.' })
   if (status === 503 && problem?.idempotencyKey)

@@ -11,7 +11,10 @@ public static class DiscountsController
         {
             await inputPort.Handle();
             return Results.Ok(presenter.Policies);
-        }).WithTags("Descuentos").RequireAuthorization();
+        })
+        .WithTags("Descuentos").RequireAuthorization()
+        .WithSummary("Listar las políticas de descuento habilitadas (RF-06)")
+        .Produces<IReadOnlyList<DiscountPolicyDto>>();
         return app;
     }
 }

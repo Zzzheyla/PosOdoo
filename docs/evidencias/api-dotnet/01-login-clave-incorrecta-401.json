@@ -1,0 +1,16 @@
+﻿{
+    "prueba":  "01-login-clave-incorrecta-401",
+    "request":  {
+                    "method":  "POST",
+                    "url":  "http://localhost:5080/api/auth/login",
+                    "headers":  {
+
+                                },
+                    "body":  {
+                                 "password":  "***",
+                                 "login":  "cajero1@posodoo.local"
+                             }
+                },
+    "status":  401,
+    "response":  "{\"title\":\"No autenticado\",\"status\":401,\"detail\":\"Correo o contraseña incorrectos, o la cuenta está desactivada.\"}"
+}

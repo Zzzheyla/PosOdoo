@@ -28,7 +28,12 @@ public record ErpSaleRecord(
     decimal AmountTax,
     decimal AmountTotal,
     decimal AmountPaid,
-    string? SessionName)
+    decimal AmountReturn,
+    string? SessionName,
+    int CashierUserId,
+    string CashierName,
+    int CustomerPartnerId,
+    string CustomerName)
 {
     /// <summary>Estados de Odoo que significan venta pagada y cerrada.</summary>
     public bool IsPaid => State is "paid" or "done" or "invoiced";
@@ -43,9 +48,20 @@ public record ErpSaleLine(
     decimal Subtotal,
     decimal Total);
 
-public record ErpPayment(string PaymentMethod, decimal Amount);
+public record ErpPayment(string PaymentMethod, decimal Amount, bool IsChange);
 
-public record ErpSaleDetail(ErpSaleRecord Header, IReadOnlyList<ErpSaleLine> Lines, IReadOnlyList<ErpPayment> Payments);
+public record ErpSaleDetail(
+    ErpSaleRecord Header,
+    string? CustomerIdentification,
+    IReadOnlyList<ErpSaleLine> Lines,
+    IReadOnlyList<ErpPayment> Payments);
 
-/// <summary>Datos que necesita el gateway para registrar una venta confirmada.</summary>
+/// <summary>Cliente (res.partner) en el ERP.</summary>
+public record ErpCustomer(int PartnerId, string Name, string? Identification, string? Email);
+
+/// <summary>Datos para crear un cliente nuevo en el ERP.</summary>
+public record NewCustomer(CustomerIdentification Identification, string Name, string? Email);
+
+/// <summary>Datos que necesita el gateway para registrar una venta confirmada
+/// (el agregado ya lleva cajero, cliente y pago).</summary>
 public record SaleRegistration(SaleAggregate Sale, int SessionId, int PaymentMethodId);

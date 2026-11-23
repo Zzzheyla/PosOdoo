@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Options;
 using PosOdoo.Application.Gateways;
 using PosOdoo.Application.Idempotency;
+using PosOdoo.Application.Security;
 using PosOdoo.Infrastructure.Idempotency;
 using PosOdoo.Infrastructure.Odoo;
 
@@ -19,6 +20,14 @@ public static class InfrastructureDependencyContainer
             http.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
             http.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
         });
+
+        // Cliente aparte para el login: sin cookies, para no reutilizar sesiones de Odoo entre usuarios.
+        services.AddHttpClient<IUserDirectory, OdooUserDirectory>((sp, http) =>
+        {
+            var options = sp.GetRequiredService<IOptions<OdooOptions>>().Value;
+            http.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
+            http.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { UseCookies = false });
 
         services.AddScoped<IPosErpGateway, OdooPosGateway>();
         services.AddSingleton<IIdempotencyStore, InMemoryIdempotencyStore>();

@@ -15,7 +15,8 @@ export function describeError(error) {
 
   const titles = {
     [ErrorKind.Validation]: 'No se pudo completar la venta',
-    [ErrorKind.Unauthorized]: 'Sesión expirada',
+    [ErrorKind.Unauthorized]: 'No autenticado',
+    [ErrorKind.Forbidden]: 'Acceso denegado',
     [ErrorKind.NotFound]: 'No encontrado',
     [ErrorKind.Conflict]: 'Operación no disponible',
     [ErrorKind.Uncertain]: 'Venta sin confirmar',

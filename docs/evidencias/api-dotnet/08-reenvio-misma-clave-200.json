@@ -4,12 +4,11 @@
                     "method":  "POST",
                     "url":  "http://localhost:5080/api/sales",
                     "headers":  {
-                                    "Idempotency-Key":  "3bbf04af-d514-4757-801a-3c7537efb34f",
+                                    "Idempotency-Key":  "0c71b2d4-cc5c-4429-8d5b-f6828d3aa9d0",
                                     "Authorization":  "Bearer ***"
                                 },
                     "body":  {
                                  "paymentMethodId":  1,
-                                 "discountCode":  "NINGUNO",
                                  "lines":  [
                                                {
                                                    "unitPrice":  10,
@@ -21,9 +20,10 @@
                                                    "quantity":  1,
                                                    "productId":  4
                                                }
-                                           ]
+                                           ],
+                                 "cashReceived":  50
                              }
                 },
     "status":  200,
-    "response":  "{\"idempotencyKey\":\"3bbf04af-d514-4757-801a-3c7537efb34f\",\"orderId\":4,\"orderName\":\"My Company - 000004\",\"reference\":\"260-1-000004\",\"state\":\"paid\",\"subtotal\":25.00,\"tax\":3.75,\"total\":28.75,\"amountPaid\":28.75,\"discountCode\":\"NINGUNO\",\"replayed\":true}"
+    "response":  "{\"idempotencyKey\":\"0c71b2d4-cc5c-4429-8d5b-f6828d3aa9d0\",\"orderId\":12,\"orderName\":\"My Company - 000007\",\"reference\":\"260-1-000007\",\"state\":\"paid\",\"subtotal\":25.00,\"tax\":3.75,\"total\":28.75,\"amountReceived\":50.00,\"change\":21.25,\"cashierName\":\"Carlos Cajero\",\"customerName\":\"Consumidor final\",\"discountCode\":\"NINGUNO\",\"replayed\":true}"
 }

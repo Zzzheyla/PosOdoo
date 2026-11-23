@@ -1,0 +1,13 @@
+﻿{
+    "prueba":  "22-cajero-lista-cajeros-403",
+    "request":  {
+                    "method":  "GET",
+                    "url":  "http://localhost:5080/api/cashiers",
+                    "headers":  {
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  null
+                },
+    "status":  403,
+    "response":  ""
+}

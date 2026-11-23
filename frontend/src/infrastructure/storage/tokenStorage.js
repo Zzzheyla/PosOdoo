@@ -1,4 +1,4 @@
-// Token del operador en sessionStorage: se borra al cerrar la pestaña.
+// Sesión del operador en sessionStorage: se borra al cerrar la pestaña.
 const KEY = 'posodoo.session'
 
 function read() {
@@ -17,7 +17,11 @@ function read() {
 
 export const tokenStorage = {
   getToken: () => read()?.accessToken ?? null,
-  getUser: () => read()?.userName ?? null,
+  /** Usuario de la sesión sin el token: { userId, userName, displayName, role }. */
+  getUser() {
+    const s = read()
+    return s ? { userId: s.userId, userName: s.userName, displayName: s.displayName, role: s.role } : null
+  },
   save(session) {
     try {
       sessionStorage.setItem(KEY, JSON.stringify(session))

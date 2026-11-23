@@ -30,6 +30,14 @@ public class SaleAggregateTests
         Assert.Equal(5, line.Quantity);
     }
 
+    [Fact]
+    public void No_confirma_una_venta_sin_pago()
+    {
+        var sale = new SaleAggregate(TestData.NewKey());
+        sale.AddLine(TestData.Cuaderno, 1);
+        Assert.Throws<DomainException>(sale.Confirm);
+    }
+
     [Fact] // P01 (dominio)
     public void P01_No_confirma_una_venta_sin_productos()
     {
@@ -60,6 +68,7 @@ public class SaleAggregateTests
     {
         var sale = new SaleAggregate(TestData.NewKey());
         sale.AddLine(TestData.Cuaderno, 1);
+        sale.SetPayment(PosOdoo.Domain.Payments.PaymentKind.Cash, null);
         sale.Confirm();
 
         Assert.Throws<DomainException>(() => sale.AddLine(TestData.Boligrafo, 1));

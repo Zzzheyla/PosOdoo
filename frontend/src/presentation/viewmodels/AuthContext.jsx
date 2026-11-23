@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { Roles } from '../../application/usecases/authentication'
 import { useDependencies } from '../../ioc/DependencyContext'
 
 const AuthContext = createContext(null)
@@ -13,9 +14,8 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('posodoo:unauthorized', onUnauthorized)
   }, [])
 
-  const login = useCallback(async (userName, password) => {
-    const result = await auth.login(userName, password)
-    setUser(result.userName)
+  const login = useCallback(async (login, password) => {
+    setUser(await auth.login(login, password))
   }, [auth])
 
   const logout = useCallback(() => {
@@ -23,7 +23,10 @@ export function AuthProvider({ children }) {
     setUser(null)
   }, [auth])
 
-  const value = useMemo(() => ({ user, login, logout }), [user, login, logout])
+  const value = useMemo(
+    () => ({ user, isManager: user?.role === Roles.Manager, login, logout }),
+    [user, login, logout],
+  )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 

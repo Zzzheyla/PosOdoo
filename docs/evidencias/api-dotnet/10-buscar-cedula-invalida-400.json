@@ -1,0 +1,13 @@
+﻿{
+    "prueba":  "10-buscar-cedula-invalida-400",
+    "request":  {
+                    "method":  "GET",
+                    "url":  "http://localhost:5080/api/customers/1710034064",
+                    "headers":  {
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  null
+                },
+    "status":  400,
+    "response":  "{\"title\":\"Datos no válidos\",\"status\":400,\"detail\":\"Corrija los errores indicados e intente de nuevo.\",\"errors\":[{\"propertyName\":\"identification\",\"message\":\"La cédula no es válida (el dígito verificador no coincide).\"}]}"
+}

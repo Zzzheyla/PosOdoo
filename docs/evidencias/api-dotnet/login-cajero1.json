@@ -1,0 +1,16 @@
+﻿{
+    "prueba":  "login-cajero1",
+    "request":  {
+                    "method":  "POST",
+                    "url":  "http://localhost:5080/api/auth/login",
+                    "headers":  {
+
+                                },
+                    "body":  {
+                                 "password":  "***",
+                                 "login":  "cajero1@posodoo.local"
+                             }
+                },
+    "status":  200,
+    "response":  "{\"accessToken\":\"***\",\"expiresAtUtc\":\"2026-11-17T12:15:31.1783791Z\",\"userId\":7,\"userName\":\"cajero1@posodoo.local\",\"displayName\":\"Carlos Cajero\",\"role\":\"Cajero\"}"
+}

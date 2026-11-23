@@ -1,4 +1,5 @@
 using PosOdoo.Application.Gateways;
+using PosOdoo.Domain.Customers;
 using PosOdoo.Domain.Products;
 
 namespace PosOdoo.UnitTests.Fakes;
@@ -14,6 +15,10 @@ public class FakePosErpGateway : IPosErpGateway
     public PosSessionInfo? Session { get; set; } = new(2, "My Company/00001", "opened", 1, "My Company",
         [new(1, "Efectivo", "cash"), new(2, "Tarjeta", "bank"), new(3, "Cuenta de cliente", "pay_later")]);
 
+    public static readonly ErpCustomer FinalConsumer = new(7, "Consumidor final", CustomerIdentification.FinalConsumerNumber, null);
+    public List<ErpCustomer> Customers { get; } = [FinalConsumer, new(13, "Cliente Prueba API", "1710034065", null)];
+    public int CreatedCustomers { get; private set; }
+
     /// <summary>Excepción a lanzar al registrar (simula timeout o rechazo).</summary>
     public Exception? RegisterFailure { get; set; }
     /// <summary>Si es true, la venta queda guardada aunque se lance RegisterFailure (timeout tras procesar).</summary>
@@ -21,7 +26,9 @@ public class FakePosErpGateway : IPosErpGateway
     public string StateToReturn { get; set; } = "paid";
 
     public int RegisterCalls { get; private set; }
+    public SaleRegistration? LastRegistration { get; private set; }
     public Dictionary<string, ErpSaleRecord> Saved { get; } = [];
+    public int? LastCashierFilter { get; private set; }
 
     public Task<IReadOnlyList<CatalogProduct>> SearchProducts(string? search, int limit, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<CatalogProduct>>(Products
@@ -39,9 +46,12 @@ public class FakePosErpGateway : IPosErpGateway
     public Task<ErpSaleRecord> RegisterSale(SaleRegistration registration, CancellationToken ct = default)
     {
         RegisterCalls++;
+        LastRegistration = registration;
         var sale = registration.Sale;
+        var customer = Customers.First(c => c.PartnerId == sale.CustomerPartnerId);
         var record = new ErpSaleRecord(Saved.Count + 1, $"My Company - {Saved.Count + 1:000000}", "260-1-000001",
-            sale.IdempotencyKey, StateToReturn, DateTime.UtcNow, sale.Tax, sale.Total, sale.Total, Session?.Name);
+            sale.IdempotencyKey, StateToReturn, DateTime.UtcNow, sale.Tax, sale.Total, sale.Total, sale.Payment!.Change,
+            Session?.Name, sale.CashierUserId!.Value, $"Usuario {sale.CashierUserId}", customer.PartnerId, customer.Name);
 
         if (RegisterFailure is not null)
         {
@@ -54,9 +64,29 @@ public class FakePosErpGateway : IPosErpGateway
         return Task.FromResult(Saved[sale.IdempotencyKey]);
     }
 
-    public Task<(IReadOnlyList<ErpSaleRecord> Items, int TotalCount)> SearchSales(int offset, int limit, CancellationToken ct = default) =>
-        Task.FromResult<(IReadOnlyList<ErpSaleRecord>, int)>((Saved.Values.Skip(offset).Take(limit).ToList(), Saved.Count));
+    public Task<(IReadOnlyList<ErpSaleRecord> Items, int TotalCount)> SearchSales(int offset, int limit, int? cashierUserId, CancellationToken ct = default)
+    {
+        LastCashierFilter = cashierUserId;
+        var all = Saved.Values.Where(s => cashierUserId is null || s.CashierUserId == cashierUserId).ToList();
+        return Task.FromResult<(IReadOnlyList<ErpSaleRecord>, int)>((all.Skip(offset).Take(limit).ToList(), all.Count));
+    }
 
-    public Task<ErpSaleDetail?> GetSaleDetail(int id, CancellationToken ct = default) =>
-        Task.FromResult<ErpSaleDetail?>(null);
+    public Task<ErpSaleDetail?> GetSaleDetail(int id, CancellationToken ct = default)
+    {
+        var header = Saved.Values.FirstOrDefault(s => s.Id == id);
+        return Task.FromResult(header is null ? null : new ErpSaleDetail(header, null, [], []));
+    }
+
+    public Task<ErpCustomer> GetFinalConsumer(CancellationToken ct = default) => Task.FromResult(FinalConsumer);
+
+    public Task<ErpCustomer?> FindCustomer(string identification, CancellationToken ct = default) =>
+        Task.FromResult(Customers.FirstOrDefault(c => c.Identification == identification));
+
+    public Task<ErpCustomer> CreateCustomer(NewCustomer customer, CancellationToken ct = default)
+    {
+        CreatedCustomers++;
+        var created = new ErpCustomer(100 + CreatedCustomers, customer.Name, customer.Identification.Number, customer.Email);
+        Customers.Add(created);
+        return Task.FromResult(created);
+    }
 }

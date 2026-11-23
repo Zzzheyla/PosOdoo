@@ -1,0 +1,13 @@
+﻿{
+    "prueba":  "11-buscar-cliente-inexistente-404",
+    "request":  {
+                    "method":  "GET",
+                    "url":  "http://localhost:5080/api/customers/1804567897",
+                    "headers":  {
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  null
+                },
+    "status":  404,
+    "response":  "{\"title\":\"No encontrado\",\"status\":404,\"detail\":\"No hay un cliente registrado con la identificación 1804567897.\"}"
+}

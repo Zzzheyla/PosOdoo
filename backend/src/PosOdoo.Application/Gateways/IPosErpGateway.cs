@@ -12,6 +12,12 @@ public interface IPosErpGateway
     Task<PosSessionInfo?> GetActiveSession(CancellationToken ct = default);
     Task<ErpSaleRecord?> FindSaleByKey(string idempotencyKey, CancellationToken ct = default);
     Task<ErpSaleRecord> RegisterSale(SaleRegistration registration, CancellationToken ct = default);
-    Task<(IReadOnlyList<ErpSaleRecord> Items, int TotalCount)> SearchSales(int offset, int limit, CancellationToken ct = default);
+    /// <param name="cashierUserId">Si tiene valor, solo las ventas de ese cajero.</param>
+    Task<(IReadOnlyList<ErpSaleRecord> Items, int TotalCount)> SearchSales(int offset, int limit, int? cashierUserId, CancellationToken ct = default);
     Task<ErpSaleDetail?> GetSaleDetail(int id, CancellationToken ct = default);
+
+    /// <summary>Cliente genérico "Consumidor Final" (RUC 9999999999999) de la localización de Ecuador.</summary>
+    Task<ErpCustomer> GetFinalConsumer(CancellationToken ct = default);
+    Task<ErpCustomer?> FindCustomer(string identification, CancellationToken ct = default);
+    Task<ErpCustomer> CreateCustomer(NewCustomer customer, CancellationToken ct = default);
 }

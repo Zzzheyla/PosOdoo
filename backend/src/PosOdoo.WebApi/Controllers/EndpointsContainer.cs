@@ -9,6 +9,8 @@ public static class EndpointsContainer
         app.UsePosSessionController();
         app.UseDiscountsController();
         app.UseSalesController();
+        app.UseCustomersController();
+        app.UseCashiersController();
         return app;
     }
 }

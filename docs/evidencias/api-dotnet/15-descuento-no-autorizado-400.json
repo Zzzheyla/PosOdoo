@@ -1,10 +1,10 @@
 ﻿{
-    "prueba":  "09-descuento-no-autorizado-400",
+    "prueba":  "15-descuento-no-autorizado-400",
     "request":  {
                     "method":  "POST",
                     "url":  "http://localhost:5080/api/sales",
                     "headers":  {
-                                    "Idempotency-Key":  "efd1e051-9555-4d0e-a87c-18ac51d4b7e7",
+                                    "Idempotency-Key":  "78a1d0dd-a0a3-4daf-a2d7-2bdf910af472",
                                     "Authorization":  "Bearer ***"
                                 },
                     "body":  {
@@ -12,8 +12,14 @@
                                  "discountCode":  "REGALO100",
                                  "lines":  [
                                                {
-                                                   "productId":  3,
-                                                   "quantity":  1
+                                                   "unitPrice":  10,
+                                                   "quantity":  1,
+                                                   "productId":  3
+                                               },
+                                               {
+                                                   "unitPrice":  15,
+                                                   "quantity":  1,
+                                                   "productId":  4
                                                }
                                            ]
                              }

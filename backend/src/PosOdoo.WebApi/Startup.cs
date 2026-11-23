@@ -39,10 +39,14 @@ internal static class Startup
                     ValidAudience = auth.Audience,
                     ValidateLifetime = true,
                     ValidateIssuerSigningKey = true,
-                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(auth.SecurityKey.PadRight(32, '_')))
+                    IssuerSigningKey = JwtTokenFactory.SigningKey(auth),
+                    RoleClaimType = System.Security.Claims.ClaimTypes.Role,
+                    NameClaimType = System.Security.Claims.ClaimTypes.Name
                 };
             });
-        builder.Services.AddAuthorization();
+        // Roles del POS: Cashier (Punto de venta / Usuario) y Manager (Punto de venta / Administrador).
+        builder.Services.AddAuthorizationBuilder()
+            .AddPolicy(PosClaims.ManagerPolicy, policy => policy.RequireRole(nameof(PosOdoo.Application.Security.PosRole.Manager)));
 
         builder.Services.AddCors(options => options.AddPolicy(FrontendCorsPolicy, policy => policy
             .WithOrigins(config.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? ["http://localhost:5173"])
@@ -53,7 +57,13 @@ internal static class Startup
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen(options =>
         {
-            options.SwaggerDoc("v1", new OpenApiInfo { Title = "POS Odoo API", Version = "v1" });
+            options.SwaggerDoc("v1", new OpenApiInfo
+            {
+                Title = "POS Odoo API",
+                Version = "v1",
+                Description = "API REST del punto de venta (Ecuador) integrada con Odoo 20 Community por JSON-2. " +
+                              "Inicie sesión en POST /api/auth/login con una cuenta de Odoo, pulse Authorize y pegue el token."
+            });
             options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
             {
                 Type = SecuritySchemeType.Http,

@@ -1,0 +1,28 @@
+﻿{
+    "prueba":  "17-admin-venta-tarjeta-201",
+    "request":  {
+                    "method":  "POST",
+                    "url":  "http://localhost:5080/api/sales",
+                    "headers":  {
+                                    "Idempotency-Key":  "69206a7f-e130-4161-8e06-a06d0838d33c",
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  {
+                                 "lines":  [
+                                               {
+                                                   "unitPrice":  10,
+                                                   "quantity":  1,
+                                                   "productId":  3
+                                               },
+                                               {
+                                                   "unitPrice":  15,
+                                                   "quantity":  1,
+                                                   "productId":  4
+                                               }
+                                           ],
+                                 "paymentMethodId":  2
+                             }
+                },
+    "status":  201,
+    "response":  "{\"idempotencyKey\":\"69206a7f-e130-4161-8e06-a06d0838d33c\",\"orderId\":14,\"orderName\":\"My Company - 000009\",\"reference\":\"260-1-000009\",\"state\":\"paid\",\"subtotal\":25.00,\"tax\":3.75,\"total\":28.75,\"amountReceived\":28.75,\"change\":0.0,\"cashierName\":\"Ana Administradora\",\"customerName\":\"Consumidor final\",\"discountCode\":\"NINGUNO\",\"replayed\":false}"
+}

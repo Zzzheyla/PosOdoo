@@ -4,7 +4,8 @@
  */
 export const ErrorKind = Object.freeze({
   Validation: 'validation', // datos rechazados (400)
-  Unauthorized: 'unauthorized', // sesión vencida o credenciales (401/403)
+  Unauthorized: 'unauthorized', // sesión vencida o credenciales incorrectas (401)
+  Forbidden: 'forbidden', // identificado pero sin permiso (403)
   NotFound: 'notFound', // recurso inexistente (404)
   Conflict: 'conflict', // sesión POS cerrada, clave repetida (409)
   Uncertain: 'uncertain', // la venta se envió pero no se confirmó (503 con idempotencyKey)

@@ -1,0 +1,32 @@
+﻿{
+    "prueba":  "14-cedula-invalida-400",
+    "request":  {
+                    "method":  "POST",
+                    "url":  "http://localhost:5080/api/sales",
+                    "headers":  {
+                                    "Idempotency-Key":  "57c861be-a601-4e3a-af28-01629d8ee698",
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  {
+                                 "paymentMethodId":  1,
+                                 "lines":  [
+                                               {
+                                                   "unitPrice":  10,
+                                                   "quantity":  1,
+                                                   "productId":  3
+                                               },
+                                               {
+                                                   "unitPrice":  15,
+                                                   "quantity":  1,
+                                                   "productId":  4
+                                               }
+                                           ],
+                                 "customer":  {
+                                                  "identification":  "1710034064",
+                                                  "name":  "X"
+                                              }
+                             }
+                },
+    "status":  400,
+    "response":  "{\"title\":\"Datos no válidos\",\"status\":400,\"detail\":\"Corrija los errores indicados e intente de nuevo.\",\"errors\":[{\"propertyName\":\"Customer.Identification\",\"message\":\"La cédula no es válida (el dígito verificador no coincide).\"}]}"
+}

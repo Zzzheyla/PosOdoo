@@ -64,4 +64,13 @@ describe('P08 · Errores comprensibles cuando falla la API .NET', () => {
     expect(seen.Authorization).toBe('Bearer t')
     expect(seen['Idempotency-Key']).toBe('abc')
   })
+
+  it('403: acceso denegado con el mensaje del servidor', async () => {
+    const http = client(async () => json(403, { title: 'Acceso denegado', detail: 'Solo puede consultar las ventas que usted registró.' }))
+    const error = await http.request('GET', '/api/sales/9').catch((e) => e)
+
+    expect(error.kind).toBe(ErrorKind.Forbidden)
+    expect(describeError(error)).toMatchObject({ title: 'Acceso denegado', messages: ['Solo puede consultar las ventas que usted registró.'] })
+  })
 })
+

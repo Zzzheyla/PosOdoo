@@ -3,8 +3,13 @@
 Proyecto integrador de **Patrones de Software** — Universidad Técnica de Ambato (FISEI).
 Autora: Sheyla Pacha.
 
-Punto de venta web completo: **React (Vite) → API REST ASP.NET Core (.NET 10) → Odoo 20 Community (JSON-2)**.
-El frontend nunca habla con Odoo y la API key de Odoo nunca sale del backend.
+Punto de venta web para **Ecuador**: **React (Vite) → API REST ASP.NET Core (.NET 10) → Odoo 20 Community (JSON-2)**.
+El frontend nunca habla con Odoo y la API key de Odoo nunca sale del backend. Todo lo que hace el POS
+(ventas, pagos, cambio, cajero, clientes) queda registrado en el Punto de Venta de Odoo.
+
+**Funcionalidades:** catálogo y búsqueda · carrito con IVA 15 % · descuentos (Strategy) · cobro en **efectivo con cambio** o
+tarjeta · cliente **Consumidor Final** o con **cédula / RUC / pasaporte** validados (dígito verificador) y creados en Odoo ·
+**cuentas y roles de Odoo** (cajero / administrador) · historial y detalle por rol · idempotencia · modo **dos computadoras**.
 
 ---
 
@@ -21,10 +26,10 @@ El frontend nunca habla con Odoo y la API key de Odoo nunca sale del backend.
 
 | Capa | Proyecto | Responsabilidad |
 |---|---|---|
-| **Domain** | `PosOdoo.Domain` | `SaleAggregate`, `SaleLine`, `SaleState`, `CatalogProduct`, políticas de descuento (`IDiscountPolicy`), redondeo `Money`. Sin dependencias. |
-| **Application** | `PosOdoo.Application` | Casos de uso (Interactor + puertos de entrada/salida), validación, idempotencia (`IIdempotencyStore`), puerto hacia el ERP (`IPosErpGateway`), excepciones del contrato. |
-| **Infrastructure** | `PosOdoo.Infrastructure` | `OdooJson2Client` + `OdooPosGateway` (adaptador JSON-2), `InMemoryIdempotencyStore`. |
-| **Presentation** | `PosOdoo.WebApi` | Endpoints (Minimal API), Presenters, manejo de errores (ProblemDetails), login JWT, Swagger. |
+| **Domain** | `PosOdoo.Domain` | `SaleAggregate`, `SaleLine`, `SaleState`, `CatalogProduct`, descuentos (`IDiscountPolicy`), `CustomerIdentification` (cédula/RUC/pasaporte), `SalePayment` (efectivo y cambio), `Money`. Sin dependencias. |
+| **Application** | `PosOdoo.Application` | Casos de uso (Interactor + puertos), validación, idempotencia (`IIdempotencyStore`), puertos externos `IPosErpGateway`, `IUserDirectory` y `ICurrentUser`, roles (`PosRole`). |
+| **Infrastructure** | `PosOdoo.Infrastructure` | `OdooJson2Client` + `OdooPosGateway` (JSON-2), `OdooUserDirectory` (login y roles contra Odoo), `InMemoryIdempotencyStore`. |
+| **Presentation** | `PosOdoo.WebApi` | Endpoints (Minimal API), Presenters (incluido el JWT del login), `HttpContextCurrentUser`, ProblemDetails, Swagger/OpenAPI. |
 
 `WebApi → Application, Infrastructure` · `Infrastructure → Application` · `Application → Domain`. Domain no depende de nada.
 
@@ -32,23 +37,27 @@ El frontend nunca habla con Odoo y la API key de Odoo nunca sale del backend.
 
 | Capa | Carpeta | Responsabilidad |
 |---|---|---|
-| **Domain** | `src/domain` | `Cart` (entidad inmutable con reglas y totales), `money`. JavaScript puro. |
-| **Application** | `src/application` | Casos de uso (`checkoutSale`, `searchProducts`, `loadSaleSetup`, `salesHistory`, `authentication`), puertos (`ports.js`) y `OperationError`. Sin React ni HTTP (RNF-02). |
+| **Domain** | `src/domain` | `Cart` (carrito inmutable y totales), `identification` (cédula/RUC/pasaporte), `payment` (efectivo y cambio), `money`. JavaScript puro. |
+| **Application** | `src/application` | Casos de uso (`checkoutSale`, `searchProducts`, `loadSaleSetup`, `salesHistory`, `customers`, `authentication`), puertos (`ports.js`) y `OperationError`. Sin React ni HTTP (RNF-02). |
 | **Infrastructure** | `src/infrastructure` | `httpClient` (único que conoce `fetch` y los códigos HTTP), gateways, `tokenStorage`. |
 | **Presentation** | `src/presentation` | ViewModels (hooks), vistas React, mensajes de error. |
 | Composición | `src/ioc` | Une casos de uso con implementaciones. |
 
 ### Endpoints de la API
 
-| Método | Ruta | Uso |
-|---|---|---|
-| POST | `/api/auth/login` | Identificación del operador (devuelve JWT) |
-| GET | `/api/products?search=` | Catálogo vendible en el POS (RF-01, RF-02) |
-| GET | `/api/pos/sessions/active` | Sesión POS abierta y métodos de pago (RF-10) |
-| GET | `/api/discounts` | Políticas de descuento habilitadas (RF-06) |
-| POST | `/api/sales` + encabezado `Idempotency-Key` | Registrar venta y pago en Odoo (RF-09 a RF-12, RF-16) |
-| GET | `/api/sales?page=&pageSize=` | Historial (RF-13) |
-| GET | `/api/sales/{id}` | Detalle (RF-14) |
+| Método | Ruta | Uso | Rol |
+|---|---|---|---|
+| POST | `/api/auth/login` | Login con cuenta de Odoo; devuelve JWT con el rol | — |
+| GET | `/api/products?search=` | Catálogo vendible en el POS (RF-01, RF-02) | Ambos |
+| GET | `/api/pos/sessions/active` | Caja abierta y métodos de pago (RF-10) | Ambos |
+| GET | `/api/discounts` | Descuentos habilitados (RF-06) | Ambos |
+| GET | `/api/customers/{identificacion}` | Buscar cliente por cédula, RUC o pasaporte | Ambos |
+| POST | `/api/sales` + `Idempotency-Key` | Registrar venta, pago, cambio y cliente en Odoo (RF-09 a RF-12, RF-16) | Ambos |
+| GET | `/api/sales?page=&pageSize=&cashierId=` | Historial (RF-13): el cajero solo ve las suyas | Ambos |
+| GET | `/api/sales/{id}` | Detalle (RF-14): 403 si un cajero pide una venta ajena | Ambos |
+| GET | `/api/cashiers` | Usuarios del POS (filtro del historial) | Administrador |
+
+Documentación OpenAPI completa: `http://localhost:5080/swagger` y exportada en [`docs/openapi.json`](docs/openapi.json).
 
 Mecanismo de registro **validado** en esta instancia: `pos.order/sync_from_ui` por JSON-2 (ver `docs/evidencias/bloque-b`).
 
@@ -79,8 +88,17 @@ En `http://localhost:8069`:
 3. Verificar el impuesto **IVA 15% (411, B)**: ventas, porcentaje, *impuestos no incluidos*.
 4. Crear dos productos con *Punto de venta* marcado e IVA 15 %: `PROD-001 Cuaderno universitario $10` y `PROD-002 Bolígrafo azul $15`.
 5. Confirmar el método de pago **Efectivo**.
-6. Avatar → Mi perfil → Seguridad de la cuenta → **Nueva clave API**. Guardarla en `Escritorio\odoo-api-key.txt` (fuera del repositorio).
-7. Punto de venta → **Abrir caja registradora**.
+6. **Usuarios** (Ajustes → Usuarios y compañías → Usuarios → Nuevo, *Función: User*; contraseña con ⚙ Acciones → Cambiar contraseña):
+
+   | Usuario | Rol "Punto de venta" | Para qué |
+   |---|---|---|
+   | `Integración POS` | Administrador (+ Contacto: crear) | Dueño de la API key que usa el backend; no es una persona |
+   | Administrador del POS (p. ej. `Ana Administradora`) | **Administrador** | Ve todas las ventas y filtra por cajero |
+   | Cajeros (p. ej. `Carlos Cajero`) | **Usuario** | Vende y ve solo sus ventas |
+
+   Un usuario sin rol de Punto de venta, o desactivado, **no puede entrar** al POS.
+7. Entrar como **Integración POS** → Mi perfil → Seguridad de la cuenta → **Nueva clave API** (1 mes). Guardarla en `Escritorio\odoo-api-key.txt` (fuera del repositorio).
+8. Punto de venta → **Abrir caja registradora**.
 
 Comprobar la integración (lee la API key del archivo y no la imprime):
 
@@ -101,11 +119,10 @@ IDs de esta instancia: productos 3 y 4, impuesto 1, caja (`pos.config`) 1, efect
 .\scripts\configurar-secretos.ps1
 ```
 
-Guarda con `dotnet user-secrets`: `Odoo:ApiKey`, `Auth:SecurityKey` y el operador `cajero`
-(su contraseña aleatoria queda en `Escritorio\posodoo-cajero.txt`). Para cambiarla: `-NuevaClaveCajero`.
+Guarda con `dotnet user-secrets`: `Odoo:ApiKey` (la de **Integración POS**) y `Auth:SecurityKey` (firma de los JWT).
+Los usuarios **no** se configuran en la API: son las cuentas de Odoo.
 
-Variables equivalentes (por ejemplo, en un servidor): `Odoo__ApiKey`, `Auth__SecurityKey`,
-`Auth__Operators__0__UserName`, `Auth__Operators__0__Password`.
+Variables equivalentes (por ejemplo, en un servidor): `Odoo__ApiKey`, `Auth__SecurityKey`.
 
 Configuración no secreta en `backend/src/PosOdoo.WebApi/appsettings.json`:
 
@@ -122,7 +139,8 @@ Configuración no secreta en `backend/src/PosOdoo.WebApi/appsettings.json`:
 ```powershell
 cd backend
 dotnet run --project src/PosOdoo.WebApi --launch-profile http
-# o en segundo plano: .\scripts\iniciar-backend.ps1
+# o en segundo plano: .\scripts\iniciar-backend.ps1          (solo esta PC)
+#                    .\scripts\iniciar-backend.ps1 -Red     (accesible desde otra PC)
 ```
 
 Swagger: `http://localhost:5080/swagger`.
@@ -132,7 +150,11 @@ Swagger: `http://localhost:5080/swagger`.
 ```powershell
 cd backend
 dotnet test
-.\scripts\probar-api-dotnet.ps1    # punta a punta contra Odoo real (con la API en ejecución)
+.\scripts\probar-api-dotnet.ps1    # 25 pruebas punta a punta contra Odoo real (API en ejecución)
+```
+
+`probar-api-dotnet.ps1` usa las cuentas de prueba de `.tmp\usuarios-prueba.txt` (ignorado por Git), una por línea:
+`<correo> <contraseña>` — línea 1 el administrador del POS, línea 2 un cajero.
 ```
 
 ---
@@ -144,10 +166,10 @@ cd frontend
 copy .env.example .env
 npm install
 npm run dev        # http://localhost:5173  (Vite reenvía /api a http://localhost:5080)
-npm test           # P07, P08 y caso de uso de cobro
+npm test           # P07, P08, cobro, cliente ecuatoriano y efectivo
 ```
 
-Usuario: `cajero` · contraseña: la de `Escritorio\posodoo-cajero.txt`.
+Iniciar sesión con una cuenta de Odoo (cajero o administrador).
 
 ---
 
@@ -166,21 +188,31 @@ Usuario: `cajero` · contraseña: la de `Escritorio\posodoo-cajero.txt`.
 | P09 | `docs/evidencias/bloque-b`, `docs/evidencias/api-dotnet` | venta real de 2 productos en efectivo, verificada en Odoo |
 | P10 | `backend/tests/.../ExtensibilityTests.cs` | política de descuento nueva sin tocar el caso de uso |
 
-Resultados de la última ejecución: **backend 29/29**, **frontend 17/17**.
+Otras pruebas: roles y permisos (`RoleTests.cs`), cajero / cliente / efectivo (`CashierCustomerAndCashTests.cs`),
+identificación ecuatoriana (`CustomerIdentificationTests.cs`, `identification.test.js`), cobro y cambio (`SalePaymentTests.cs`, `payment.test.js`).
+
+Resultados de la última ejecución: **backend 78/78**, **frontend 44/44**, **API punta a punta contra Odoo 25/25**.
 
 ---
 
-## 7. Decisiones de diseño
+## 7. Presentación con dos computadoras
+
+PC 1: Odoo + API (`.\scripts\preparar-servidor.ps1`, como administrador). PC 2: frontend
+(`.\scripts\preparar-caja.ps1 -ServidorIp <IP de la PC 1>`). Guía completa: [`docs/presentacion-dos-computadoras.md`](docs/presentacion-dos-computadoras.md).
+
+## 8. Decisiones de diseño
 
 Ver [`docs/decisiones-de-diseno.md`](docs/decisiones-de-diseno.md).
 
-## 8. Seguridad
+## 9. Seguridad
 
-- La API key de Odoo vive solo en *user-secrets* del backend; el navegador recibe un JWT del operador.
+- Solo entran cuentas **activas de Odoo con rol de Punto de venta**, creadas por el administrador. La API no guarda usuarios ni contraseñas.
+- El rol viaja en el JWT y **la API** lo hace cumplir (el frontend solo oculta opciones): un cajero recibe 403 si pide ventas ajenas.
+- La API usa la API key de un **usuario de integración** (no la del administrador); vive solo en *user-secrets*.
 - `.gitignore` excluye `.env`, `appsettings.Development.json`, `secrets.json`, entornos de Postman y `.tmp/`.
 - Las evidencias ocultan claves, contraseñas y tokens (`***`).
 - La API valida entradas, exige `Idempotency-Key` y nunca reenvía al navegador trazas internas de Odoo o .NET.
 
-## 9. Exclusiones
+## 10. Exclusiones
 
 Facturación electrónica, pasarelas bancarias, contabilidad, inventario completo, varias sucursales y modo sin conexión (sección 12 del enunciado).

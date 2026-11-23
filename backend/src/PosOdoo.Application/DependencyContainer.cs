@@ -1,8 +1,11 @@
 using Microsoft.Extensions.DependencyInjection;
 using PosOdoo.Application.Discounts;
+using PosOdoo.Application.UseCases.FindCustomer;
 using PosOdoo.Application.UseCases.GetActiveSession;
+using PosOdoo.Application.UseCases.GetCashiers;
 using PosOdoo.Application.UseCases.GetDiscountPolicies;
 using PosOdoo.Application.UseCases.GetSaleDetail;
+using PosOdoo.Application.UseCases.Login;
 using PosOdoo.Application.UseCases.RegisterSale;
 using PosOdoo.Application.UseCases.SearchProducts;
 using PosOdoo.Application.UseCases.SearchSales;
@@ -22,6 +25,9 @@ public static class ApplicationDependencyContainer
         services.AddScoped<IRegisterSaleInputPort, RegisterSaleInteractor>();
         services.AddScoped<ISearchSalesInputPort, SearchSalesInteractor>();
         services.AddScoped<IGetSaleDetailInputPort, GetSaleDetailInteractor>();
+        services.AddScoped<ILoginInputPort, LoginInteractor>();
+        services.AddScoped<IGetCashiersInputPort, GetCashiersInteractor>();
+        services.AddScoped<IFindCustomerInputPort, FindCustomerInteractor>();
 
         services.AddSingleton<RegisterSaleValidator>();
         services.AddScoped<DiscountPolicyCatalog>();

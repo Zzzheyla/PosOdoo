@@ -1,4 +1,4 @@
-# Pruebas de lectura (Bloque A) contra Odoo 20 JSON-2.
+﻿# Pruebas de lectura (Bloque A) contra Odoo 20 JSON-2.
 # La API key se lee de un archivo local FUERA del repositorio y nunca se imprime.
 param(
   [string]$KeyFile = "",

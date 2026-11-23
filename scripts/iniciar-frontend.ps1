@@ -1,4 +1,4 @@
-# Instala dependencias (si faltan) y arranca el frontend en http://localhost:5173
+﻿# Instala dependencias (si faltan) y arranca el frontend en http://localhost:5173
 $front = Join-Path $PSScriptRoot "..\frontend"
 Push-Location $front
 if (-not (Test-Path ".env")) { Copy-Item ".env.example" ".env" }

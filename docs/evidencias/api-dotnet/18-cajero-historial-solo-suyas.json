@@ -1,0 +1,13 @@
+﻿{
+    "prueba":  "18-cajero-historial-solo-suyas",
+    "request":  {
+                    "method":  "GET",
+                    "url":  "http://localhost:5080/api/sales?page=1\u0026pageSize=10",
+                    "headers":  {
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  null
+                },
+    "status":  200,
+    "response":  "{\"items\":[{\"id\":13,\"name\":\"My Company - 000008\",\"reference\":\"260-1-000008\",\"dateUtc\":\"2026-11-17T04:15:35Z\",\"state\":\"paid\",\"tax\":3.75,\"total\":28.75,\"amountPaid\":28.75,\"change\":1.25,\"sessionName\":\"My Company/00001\",\"cashierName\":\"Carlos Cajero\",\"customerName\":\"MarÃ­a LÃ³pez\"},{\"id\":12,\"name\":\"My Company - 000007\",\"reference\":\"260-1-000007\",\"dateUtc\":\"2026-11-17T04:15:34Z\",\"state\":\"paid\",\"tax\":3.75,\"total\":28.75,\"amountPaid\":28.75,\"change\":21.25,\"sessionName\":\"My Company/00001\",\"cashierName\":\"Carlos Cajero\",\"customerName\":\"Consumidor final\"},{\"id\":11,\"name\":\"My Company - 000006\",\"reference\":\"260-1-000006\",\"dateUtc\":\"2026-11-17T04:03:18Z\",\"state\":\"done\",\"tax\":3.75,\"total\":28.75,\"amountPaid\":28.75,\"change\":21.25,\"sessionName\":\"My Company/00001\",\"cashierName\":\"Carlos Cajero\",\"customerName\":\"Consumidor final\"}],\"page\":1,\"pageSize\":10,\"totalCount\":3}"
+}

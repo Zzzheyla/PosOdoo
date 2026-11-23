@@ -21,6 +21,13 @@ internal class PosExceptionHandler(ILogger<PosExceptionHandler> logger) : IExcep
 
             NotFoundException ex => Problem(StatusCodes.Status404NotFound, "No encontrado", ex.Message),
 
+            AuthenticationFailedException ex => Problem(StatusCodes.Status401Unauthorized, "No autenticado", ex.Message),
+
+            UnauthorizedAccessException => Problem(StatusCodes.Status401Unauthorized, "No autenticado",
+                "Su sesión no es válida. Vuelva a iniciar sesión."),
+
+            ForbiddenException ex => Problem(StatusCodes.Status403Forbidden, "Acceso denegado", ex.Message),
+
             PosSessionUnavailableException ex => Problem(StatusCodes.Status409Conflict, "Sesión POS no disponible", ex.Message),
 
             IdempotencyConflictException ex => Problem(StatusCodes.Status409Conflict, "Operación duplicada", ex.Message,

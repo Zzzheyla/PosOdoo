@@ -1,0 +1,16 @@
+﻿{
+    "prueba":  "login-admin.pos",
+    "request":  {
+                    "method":  "POST",
+                    "url":  "http://localhost:5080/api/auth/login",
+                    "headers":  {
+
+                                },
+                    "body":  {
+                                 "password":  "***",
+                                 "login":  "admin.pos@posodoo.local"
+                             }
+                },
+    "status":  200,
+    "response":  "{\"accessToken\":\"***\",\"expiresAtUtc\":\"2026-11-17T12:15:32.3079098Z\",\"userId\":6,\"userName\":\"admin.pos@posodoo.local\",\"displayName\":\"Ana Administradora\",\"role\":\"Administrador\"}"
+}

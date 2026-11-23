@@ -1,22 +1,22 @@
 ﻿{
-    "prueba":  "11-producto-no-vendible-400",
+    "prueba":  "16-cantidad-cero-400",
     "request":  {
                     "method":  "POST",
                     "url":  "http://localhost:5080/api/sales",
                     "headers":  {
-                                    "Idempotency-Key":  "de57cdf2-d1fb-4cdf-a8df-de06082d1406",
+                                    "Idempotency-Key":  "445b7565-3e04-42de-b65e-9c987ca9c941",
                                     "Authorization":  "Bearer ***"
                                 },
                     "body":  {
                                  "lines":  [
                                                {
-                                                   "productId":  2,
-                                                   "quantity":  1
+                                                   "productId":  3,
+                                                   "quantity":  0
                                                }
                                            ],
                                  "paymentMethodId":  1
                              }
                 },
     "status":  400,
-    "response":  "{\"title\":\"Datos no válidos\",\"status\":400,\"detail\":\"Corrija los errores indicados e intente de nuevo.\",\"errors\":[{\"propertyName\":\"Lines[0].ProductId\",\"message\":\"El producto \\\"Service Fee\\\" no está habilitado para la venta en el POS.\"}]}"
+    "response":  "{\"title\":\"Datos no válidos\",\"status\":400,\"detail\":\"Corrija los errores indicados e intente de nuevo.\",\"errors\":[{\"propertyName\":\"Lines[0].Quantity\",\"message\":\"La cantidad debe ser mayor que cero.\"}]}"
 }

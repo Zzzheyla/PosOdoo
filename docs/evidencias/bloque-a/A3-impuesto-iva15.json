@@ -1,6 +1,6 @@
 ﻿{
     "prueba":  "A3-impuesto-iva15",
-    "fecha":  "2026-11-09T02:28:01",
+    "fecha":  "2026-11-16T22:54:19",
     "request":  {
                     "method":  "POST",
                     "url":  "http://localhost:8069/json/2/account.tax/search_read",

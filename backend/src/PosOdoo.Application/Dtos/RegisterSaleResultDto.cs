@@ -10,6 +10,9 @@ public record RegisterSaleResultDto(
     decimal Subtotal,
     decimal Tax,
     decimal Total,
-    decimal AmountPaid,
+    decimal AmountReceived,
+    decimal Change,
+    string CashierName,
+    string CustomerName,
     string DiscountCode,
     bool Replayed);

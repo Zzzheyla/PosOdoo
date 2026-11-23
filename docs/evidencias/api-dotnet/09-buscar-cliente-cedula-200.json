@@ -1,0 +1,13 @@
+﻿{
+    "prueba":  "09-buscar-cliente-cedula-200",
+    "request":  {
+                    "method":  "GET",
+                    "url":  "http://localhost:5080/api/customers/1710034065",
+                    "headers":  {
+                                    "Authorization":  "Bearer ***"
+                                },
+                    "body":  null
+                },
+    "status":  200,
+    "response":  "{\"partnerId\":13,\"name\":\"Cliente Prueba API\",\"identification\":\"1710034065\",\"identificationType\":\"Cedula\",\"email\":\"cliente.prueba@example.com\"}"
+}

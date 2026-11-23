@@ -5,15 +5,26 @@ import { useSalesHistory } from '../../viewmodels/useSalesHistory'
 import ErrorAlert from '../components/ErrorAlert'
 
 export default function HistoryPage() {
-  const { status, data, error, page, setPage, totalPages, reload } = useSalesHistory(10)
+  const { status, data, error, page, setPage, totalPages, reload, isManager, cashiers, cashierId, setCashierId } = useSalesHistory(10)
 
   return (
     <section className="card shadow-sm">
-      <div className="card-header bg-white d-flex justify-content-between align-items-center">
-        <h1 className="h6 mb-0"><i className="bi bi-clock-history me-2" />Historial de ventas</h1>
-        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={reload} disabled={status === 'loading'}>
-          <i className="bi bi-arrow-clockwise me-1" />Actualizar
-        </button>
+      <div className="card-header bg-white d-flex flex-wrap gap-2 justify-content-between align-items-center">
+        <h1 className="h6 mb-0">
+          <i className="bi bi-clock-history me-2" />{isManager ? 'Ventas de todos los cajeros' : 'Mis ventas'}
+        </h1>
+        <div className="d-flex gap-2">
+          {isManager && (
+            <select className="form-select form-select-sm" value={cashierId} onChange={(e) => setCashierId(e.target.value)}
+              aria-label="Filtrar por cajero">
+              <option value="">Todos los cajeros</option>
+              {cashiers.map((c) => <option key={c.userId} value={c.userId}>{c.name} ({c.role})</option>)}
+            </select>
+          )}
+          <button type="button" className="btn btn-sm btn-outline-secondary text-nowrap" onClick={reload} disabled={status === 'loading'}>
+            <i className="bi bi-arrow-clockwise me-1" />Actualizar
+          </button>
+        </div>
       </div>
       <div className="card-body">
         <ErrorAlert error={error} onRetry={reload} alwaysRetry />
@@ -23,14 +34,20 @@ export default function HistoryPage() {
           <div className="table-responsive">
             <table className="table table-hover align-middle mb-0">
               <thead>
-                <tr><th>Orden</th><th>Fecha</th><th className="d-none d-md-table-cell">Referencia</th><th>Estado</th><th className="text-end">Total</th><th /></tr>
+                <tr>
+                  <th>Orden</th><th>Fecha</th>
+                  {isManager && <th>Cajero</th>}
+                  <th className="d-none d-md-table-cell">Cliente</th>
+                  <th>Estado</th><th className="text-end">Total</th><th />
+                </tr>
               </thead>
               <tbody>
                 {data.items.map((s) => (
                   <tr key={s.id}>
                     <td className="fw-semibold">{s.name}</td>
                     <td className="small">{formatDate(s.dateUtc)}</td>
-                    <td className="small d-none d-md-table-cell">{s.reference}</td>
+                    {isManager && <td className="small">{s.cashierName}</td>}
+                    <td className="small d-none d-md-table-cell">{s.customerName}</td>
                     <td><span className={`badge ${ORDER_STATE_BADGES[s.state] ?? 'text-bg-secondary'}`}>{ORDER_STATE_LABELS[s.state] ?? s.state}</span></td>
                     <td className="text-end fw-semibold">{formatMoney(s.total)}</td>
                     <td className="text-end"><Link className="btn btn-sm btn-outline-primary" to={`/sales/${s.id}`}>Ver</Link></td>
