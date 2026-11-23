@@ -11,6 +11,12 @@ El frontend nunca habla con Odoo y la API key de Odoo nunca sale del backend. To
 tarjeta · cliente **Consumidor Final** o con **cédula / RUC / pasaporte** validados (dígito verificador) y creados en Odoo ·
 **cuentas y roles de Odoo** (cajero / administrador) · historial y detalle por rol · idempotencia · modo **dos computadoras**.
 
+> **¿Primera vez?** Con Docker Desktop abierto, .NET 10 y Node 20+:
+> `powershell -ExecutionPolicy Bypass -File .\scripts\instalar-desde-cero.ps1`
+> deja Odoo, la API y el POS funcionando con datos y cuentas de prueba.
+> Cómo funciona y cómo complementarlo: [`docs/guia-para-companeros.md`](docs/guia-para-companeros.md).
+> Los pasos manuales de abajo (sección 3) son lo mismo que hace el script, por si se quiere hacer a mano.
+
 ---
 
 ## 1. Arquitectura
