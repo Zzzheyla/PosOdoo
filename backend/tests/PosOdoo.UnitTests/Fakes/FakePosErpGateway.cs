@@ -46,6 +46,10 @@ public class FakePosErpGateway : IPosErpGateway
     public Task<IReadOnlyList<PosCategoryInfo>> GetPosCategories(CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<PosCategoryInfo>>(Categories);
 
+    public Task<IReadOnlyList<ProductStock>> GetProductStock(IEnumerable<int> ids, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<ProductStock>>(Products.Where(p => ids.Contains(p.Id))
+            .Select(p => new ProductStock(p.Id, p.TracksStock, p.QuantityAvailable ?? 0m)).ToList());
+
     public Task<IReadOnlyList<CatalogProduct>> GetProductsByIds(IEnumerable<int> ids, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<CatalogProduct>>(Products.Where(p => ids.Contains(p.Id)).ToList());
 
