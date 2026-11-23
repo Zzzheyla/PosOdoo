@@ -69,18 +69,27 @@ if tax.price_include:
 res['tax_id'] = tax.id
 log('Impuesto: %s (id %s), incluido en precio: %s' % (tax.name, tax.id, tax.price_include))
 
+# --- Categorías del POS (son los filtros segmentados del catálogo en el frontend)
+categorias = {}
+for nombre in ['Cuadernos', 'Escritura', 'Papel', 'Oficina', 'Arte']:
+    cat = env['pos.category'].search([('name', '=', nombre)], limit=1) or env['pos.category'].create({'name': nombre})
+    categorias[nombre] = cat.id
+res['pos_category_ids'] = list(categorias.values())
+log('Categorias POS: %s' % categorias)
+
 # --- Productos del POS
 productos = [
-    ('PROD-001', 'Cuaderno universitario', 10.00),
-    ('PROD-002', 'Bolígrafo azul', 15.00),
-    ('PROD-003', 'Lápiz HB', 0.50),
-    ('PROD-004', 'Borrador blanco', 0.75),
-    ('PROD-005', 'Resma de papel A4', 5.25),
+    ('PROD-001', 'Cuaderno universitario', 10.00, 'Cuadernos'),
+    ('PROD-002', 'Bolígrafo azul', 15.00, 'Escritura'),
+    ('PROD-003', 'Lápiz HB', 0.50, 'Escritura'),
+    ('PROD-004', 'Borrador blanco', 0.75, 'Arte'),
+    ('PROD-005', 'Resma de papel A4', 5.25, 'Papel'),
 ]
 ids = []
-for code, name, price in productos:
+for code, name, price, categoria in productos:
     vals = {'name': name, 'default_code': code, 'list_price': price, 'sale_ok': True,
-            'available_in_pos': True, 'type': 'consu', 'taxes_id': [(6, 0, [tax.id])]}
+            'available_in_pos': True, 'type': 'consu', 'taxes_id': [(6, 0, [tax.id])],
+            'pos_categ_ids': [(6, 0, [categorias[categoria]])]}
     p = env['product.product'].search([('default_code', '=', code)], limit=1)
     if p:
         p.product_tmpl_id.write(vals)
