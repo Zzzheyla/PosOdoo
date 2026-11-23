@@ -7,13 +7,13 @@ namespace PosOdoo.Application.Gateways;
 /// </summary>
 public interface IPosErpGateway
 {
-    Task<IReadOnlyList<CatalogProduct>> SearchProducts(string? search, int limit, CancellationToken ct = default);
+    Task<IReadOnlyList<CatalogProduct>> SearchProducts(ProductQuery query, int limit, CancellationToken ct = default);
+    Task<IReadOnlyList<PosCategoryInfo>> GetPosCategories(CancellationToken ct = default);
     Task<IReadOnlyList<CatalogProduct>> GetProductsByIds(IEnumerable<int> ids, CancellationToken ct = default);
     Task<PosSessionInfo?> GetActiveSession(CancellationToken ct = default);
     Task<ErpSaleRecord?> FindSaleByKey(string idempotencyKey, CancellationToken ct = default);
     Task<ErpSaleRecord> RegisterSale(SaleRegistration registration, CancellationToken ct = default);
-    /// <param name="cashierUserId">Si tiene valor, solo las ventas de ese cajero.</param>
-    Task<(IReadOnlyList<ErpSaleRecord> Items, int TotalCount)> SearchSales(int offset, int limit, int? cashierUserId, CancellationToken ct = default);
+    Task<SalesPage> SearchSales(int offset, int limit, SalesQuery query, CancellationToken ct = default);
     Task<ErpSaleDetail?> GetSaleDetail(int id, CancellationToken ct = default);
 
     /// <summary>Cliente genérico "Consumidor Final" (RUC 9999999999999) de la localización de Ecuador.</summary>

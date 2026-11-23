@@ -65,3 +65,26 @@ public record NewCustomer(CustomerIdentification Identification, string Name, st
 /// <summary>Datos que necesita el gateway para registrar una venta confirmada
 /// (el agregado ya lleva cajero, cliente y pago).</summary>
 public record SaleRegistration(SaleAggregate Sale, int SessionId, int PaymentMethodId);
+
+/// <summary>Búsqueda en el catálogo: texto (nombre, código o código de barras) y categoría del POS, ambos opcionales.</summary>
+public record ProductQuery(string? Text, int? CategoryId);
+
+/// <summary>Categoría del Punto de venta (pos.category): son los segmentos del filtro del catálogo.</summary>
+public record PosCategoryInfo(int Id, string Name);
+
+/// <summary>Filtros segmentados del historial: uno por columna. Todos son opcionales y se combinan (Y).</summary>
+/// <param name="State">Estado de Odoo: paid, done, invoiced o cancel.</param>
+/// <param name="FromUtc">Solo ventas desde esta fecha (por ejemplo, el inicio de hoy).</param>
+/// <param name="OrderNumber">Parte del número de orden (por ejemplo, 000123).</param>
+/// <param name="CustomerName">Parte del nombre del cliente.</param>
+/// <param name="CustomerIdentification">Parte de la cédula, RUC o pasaporte del cliente.</param>
+public record SalesQuery(
+    int? CashierUserId = null,
+    string? State = null,
+    DateTime? FromUtc = null,
+    string? OrderNumber = null,
+    string? CustomerName = null,
+    string? CustomerIdentification = null);
+
+/// <summary>Una página del historial. TotalIsCapped = true cuando el conteo se cortó en el máximo (hay más ventas).</summary>
+public record SalesPage(IReadOnlyList<ErpSaleRecord> Items, int TotalCount, bool TotalIsCapped = false);
