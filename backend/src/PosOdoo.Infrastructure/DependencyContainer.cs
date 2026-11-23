@@ -1,9 +1,11 @@
 using Microsoft.Extensions.Options;
+using PosOdoo.Application.Documents;
 using PosOdoo.Application.Gateways;
 using PosOdoo.Application.Idempotency;
 using PosOdoo.Application.Security;
 using PosOdoo.Infrastructure.Idempotency;
 using PosOdoo.Infrastructure.Odoo;
+using PosOdoo.Infrastructure.Pdf;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -30,6 +32,7 @@ public static class InfrastructureDependencyContainer
         }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { UseCookies = false });
 
         services.AddScoped<IPosErpGateway, OdooPosGateway>();
+        services.AddSingleton<ISalePdfGenerator, SalePdfGenerator>();
         services.AddSingleton<IIdempotencyStore, InMemoryIdempotencyStore>();
         return services;
     }
