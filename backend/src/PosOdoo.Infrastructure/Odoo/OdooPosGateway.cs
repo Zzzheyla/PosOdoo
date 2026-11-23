@@ -241,7 +241,9 @@ public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> option
         if (query.OrderNumber is string number)
             domain.Add(new object[] { "name", Operator(number), number });
         if (query.CustomerName is string customer)
-            domain.Add(new object[] { "partner_id.name", Operator(customer), customer });
+            domain.AddRange(customer.Length >= MinTextForPartialSearch
+                ? AccentVariants.NameDomain(customer, "partner_id.name")
+                : [new object[] { "partner_id.name", "=", customer }]);
         if (query.CustomerIdentification is string identification)
             domain.Add(new object[] { "partner_id.vat", Operator(identification), identification });
 

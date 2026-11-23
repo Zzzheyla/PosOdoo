@@ -1,4 +1,4 @@
-namespace PosOdoo.Infrastructure.Odoo;
+﻿namespace PosOdoo.Infrastructure.Odoo;
 
 /// <summary>
 /// Búsqueda por nombre que ignora tildes y la ñ: el cajero escribe "boli" y debe encontrar "Bolígrafo".
@@ -32,12 +32,12 @@ public static class AccentVariants
         return variants;
     }
 
-    /// <summary>Condiciones "name ilike" unidas con OR, en notación polaca de los dominios de Odoo.</summary>
-    public static object[] NameDomain(string text)
+    /// <summary>Condiciones "<campo> ilike" unidas con OR, en notación polaca de los dominios de Odoo.</summary>
+    public static object[] NameDomain(string text, string field = "name")
     {
         var variants = Of(text);
         List<object> domain = [.. Enumerable.Repeat<object>("|", variants.Count - 1)];
-        domain.AddRange(variants.Select(v => (object)new object[] { "name", "ilike", v }));
+        domain.AddRange(variants.Select(v => (object)new object[] { field, "ilike", v }));
         return [.. domain];
     }
 }

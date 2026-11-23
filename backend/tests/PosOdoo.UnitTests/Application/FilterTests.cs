@@ -92,9 +92,9 @@ public class FilterTests
 
         await new SearchSalesInteractor(gateway, FakeCurrentUser.Manager(), new SalesOutput())
             .Handle(new SalesSearchDto(1, 10, CashierId: 7, State: "PAID", From: from,
-                Number: " CM/001 ", Customer: "María López", Identification: "1710034065"));
+                Number: " 001 ", Customer: "María López", Identification: "1710034065"));
 
-        Assert.Equal(new SalesQuery(7, "paid", from, "CM/001", "María López", "1710034065"), gateway.LastSalesQuery);
+        Assert.Equal(new SalesQuery(7, "paid", from, "001", "María López", "1710034065"), gateway.LastSalesQuery);
     }
 
     [Fact]
@@ -119,6 +119,20 @@ public class FilterTests
         Assert.All(error.Errors, e => Assert.Contains("solo admite", e.Message));
     }
 
+    [Theory]
+    [InlineData("CM/001", null, null, "number")]       // el N.º de orden solo admite números
+    [InlineData(null, "Cliente 12", null, "customer")] // el cliente solo admite letras (sin números)
+    [InlineData(null, "Ana-López", null, "customer")]  // ni caracteres especiales
+    [InlineData(null, null, "PCM0999", "identification")] // la identificación solo admite números
+    public async Task Historial_numero_e_identificacion_solo_numeros_y_cliente_solo_letras(string? number, string? customer, string? identification, string campo)
+    {
+        var interactor = new SearchSalesInteractor(new FakePosErpGateway(), FakeCurrentUser.Manager(), new SalesOutput());
+
+        var error = await Assert.ThrowsAsync<ValidationException>(() =>
+            interactor.Handle(new SalesSearchDto(Number: number, Customer: customer, Identification: identification)));
+
+        Assert.Equal([campo], error.Errors.Select(e => e.PropertyName));
+    }
 
     [Fact]
     public async Task Cajero_con_filtros_sigue_viendo_solo_sus_ventas()

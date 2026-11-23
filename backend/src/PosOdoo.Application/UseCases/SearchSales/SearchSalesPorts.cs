@@ -1,4 +1,4 @@
-namespace PosOdoo.Application.UseCases.SearchSales;
+﻿namespace PosOdoo.Application.UseCases.SearchSales;
 
 public interface ISearchSalesInputPort
 {
@@ -33,13 +33,13 @@ internal class SearchSalesInteractor(IPosErpGateway gateway, ICurrentUser curren
             throw new ValidationException("state", "El estado debe ser paid, done, invoiced o cancel.");
 
         var errors = new List<ValidationError>();
-        string? number = Check(request.Number, "number", MaxNumberLength, c => char.IsLetterOrDigit(c) || c is ' ' or '/' or '-',
-            "El número de orden", "letras, números, espacios, / y -", errors);
+        string? number = Check(request.Number, "number", MaxNumberLength, c => c is >= '0' and <= '9',
+            "El número de orden", "números", errors);
         string? customer = Check(request.Customer, "customer", MaxCustomerLength,
-            c => char.IsLetterOrDigit(c) || c is ' ' or '.' or '&' or '\'' or '-',
-            "El nombre del cliente", "letras, números, espacios y . & ' -", errors);
+            c => char.IsLetter(c) || c == ' ',
+            "El nombre del cliente", "letras y espacios", errors);
         string? identification = Check(request.Identification, "identification", MaxIdentificationLength,
-            char.IsLetterOrDigit, "La identificación", "letras y números", errors);
+            c => c is >= '0' and <= '9', "La identificación", "números", errors);
         if (errors.Count > 0) throw new ValidationException(errors);
 
         DateTime? from = request.From?.ToUniversalTime();
