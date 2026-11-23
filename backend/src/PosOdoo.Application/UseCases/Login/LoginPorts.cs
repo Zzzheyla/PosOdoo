@@ -33,7 +33,7 @@ internal class LoginInteractor(IUserDirectory directory, ILoginOutputPort output
             errors.Add(new("password", $"La contraseña admite como máximo {TextRules.PasswordMaxLength} caracteres."));
         if (errors.Count > 0) throw new ValidationException(errors);
 
-        var user = await directory.Authenticate(login, dto.Password, ct)
+        var user = await directory.Authenticate(login, dto.Password!, ct)
             ?? throw new AuthenticationFailedException("Correo o contraseña incorrectos, o la cuenta está desactivada.");
 
         if (user.Role is not PosRole role)
