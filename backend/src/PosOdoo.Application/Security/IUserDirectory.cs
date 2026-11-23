@@ -14,4 +14,10 @@ public interface IUserDirectory
 
     /// <summary>Usuarios internos con algún rol de Punto de venta.</summary>
     Task<IReadOnlyList<DirectoryUser>> GetPosUsers(CancellationToken ct = default);
+
+    /// <summary>
+    /// Rol vigente de la cuenta en Odoo. Devuelve null si el administrador la archivó (bloqueó)
+    /// o le quitó el acceso al Punto de venta.
+    /// </summary>
+    Task<PosRole?> GetCurrentRole(int userId, CancellationToken ct = default);
 }

@@ -89,6 +89,16 @@ public class OdooUserDirectory(
         return users;
     }
 
+    public async Task<PosRole?> GetCurrentRole(int userId, CancellationToken ct = default)
+    {
+        // search_count no cuenta registros archivados: una cuenta bloqueada en Odoo devuelve 0.
+        var count = await json2.Call("res.users", "search_count", new
+        {
+            domain = new object[] { new object[] { "id", "=", userId }, new object[] { "active", "=", true } }
+        }, ct);
+        return count.GetInt32() == 0 ? null : await GetRole(userId, ct);
+    }
+
     async Task<DirectoryUser?> ReadUser(int uid, CancellationToken ct)
     {
         var rows = await json2.Call("res.users", "search_read", new
