@@ -16,11 +16,11 @@ describe('Filtros de entrada de los buscadores', () => {
     expect(applyFilter('code', 'PROD 001*#', 10)).toBe('PROD001')
     expect(applyFilter('code', 'CM-001/a_b', 20)).toBe('CM-001/a_b')
     expect(applyFilter('code', 'CM-00000250000', 10)).toBe('CM-0000025')
-    expect(applyFilter('code', '779-AB 99*', 20)).toBe('779-AB99')
+    expect(applyFilter('digits', '779-AB 0000001*', 20)).toBe('7790000001')
   })
 
-  it('Catálogo: el nombre admite solo letras, números y espacios', () => {
-    expect(applyFilter('productName', "Cuaderno Pelikan #25 ($'./-)", 60)).toBe('Cuaderno Pelikan 25 ')
+  it('Catálogo: el nombre admite solo letras y espacios (con tildes), sin números ni símbolos', () => {
+    expect(applyFilter('letters', "Bolígrafo Norma #25 ($'./-)", 60)).toBe('Bolígrafo Norma  ')
   })
 
   it('Historial: la identificación admite letras y números (cédula, RUC, pasaporte, PCM0000001)', () => {

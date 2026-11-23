@@ -33,11 +33,11 @@ export default function ProductCatalog({ catalog, search, onSearchField, hasSear
         </div>
         <div className="row g-2">
           <SearchField id="s-name" label="Nombre" placeholder="Ej. Cuaderno" value={search.name}
-            kind="productName" max={MAX_NAME_LENGTH} onChange={(v) => onSearchField('name', v)} />
+            kind="letters" max={MAX_NAME_LENGTH} onChange={(v) => onSearchField('name', v)} />
           <SearchField id="s-code" label="Código" placeholder="Ej. PROD-001" value={search.code}
             kind="code" max={MAX_CODE_LENGTH} onChange={(v) => onSearchField('code', v)} />
           <SearchField id="s-barcode" label="Código de barras" placeholder="Ej. 7790999" value={search.barcode}
-            kind="code" max={MAX_BARCODE_LENGTH} onChange={(v) => onSearchField('barcode', v)} />
+            kind="digits" max={MAX_BARCODE_LENGTH} inputMode="numeric" onChange={(v) => onSearchField('barcode', v)} />
         </div>
         <div className="form-text">
           {`Los resultados se actualizan mientras escribe. Con menos de ${MIN_PARTIAL_SEARCH} caracteres se busca por el inicio del dato.`}
@@ -68,6 +68,7 @@ export default function ProductCatalog({ catalog, search, onSearchField, hasSear
                     {qty > 0 && <span className="badge rounded-pill text-bg-primary">{qty}</span>}
                   </span>
                   <span className="d-block small text-secondary">{p.code || `ID ${p.id}`}</span>
+                  {p.barcode && <span className="d-block small text-secondary">Barras: {p.barcode}</span>}
                   {stock !== null && (
                     <span className={`d-block small ${soldOut ? 'text-danger fw-semibold' : stock <= 5 ? 'text-warning-emphasis' : 'text-secondary'}`}>
                       {stock === 0 ? 'Agotado' : `Stock: ${stock}`}

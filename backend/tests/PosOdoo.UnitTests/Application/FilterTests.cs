@@ -71,8 +71,9 @@ public class FilterTests
         await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(null, new string('A', 11), null));
         await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(null, null, new string('1', 21)));
         await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle("<script>", null, null));
+        await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle("Cuaderno 25", null, null)); // el nombre no admite números
         await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(null, "PROD 01", null));
-        await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(null, null, "77 9"));
+        await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(null, null, "77A9"));
     }
 
     [Fact]

@@ -10,7 +10,6 @@ const patterns = {
   email: /[^A-Za-z0-9@._-]/g,
   name: /[^\p{L}0-9 .,&'-]/gu,
   search: /[^\p{L}0-9 .'/-]/gu,
-  productName: /[^\p{L}0-9 ]/gu,
   order: /[^\p{L}0-9 /-]/gu,
   code: /[^A-Za-z0-9/_-]/g,
   qty: /[^0-9]/g,
