@@ -1,5 +1,5 @@
 ﻿import { roundMoney } from './money'
-import { sellableStock } from './stock'
+import { sellableStock, withStock } from './stock'
 
 export class CartRuleError extends Error {
   constructor(message) {
@@ -53,6 +53,18 @@ export class Cart {
   setQuantity(productId, quantity) {
     assertQuantity(quantity)
     return new Cart(this.lines.map((l) => (l.product.id === productId ? { ...l, quantity } : l)))
+  }
+
+  /**
+   * Actualiza el stock de los productos del carrito con lo que informó Odoo, SIN tocar las cantidades.
+   * Devuelve este mismo carrito si no hubo cambios (para no repintar la pantalla).
+   */
+  withStock(stockById) {
+    const lines = this.lines.map((l) => {
+      const product = withStock(l.product, stockById.get(l.product.id))
+      return product === l.product ? l : { ...l, product }
+    })
+    return lines.every((l, i) => l === this.lines[i]) ? this : new Cart(lines)
   }
 
   /** RF-04: quita un producto del carrito. */

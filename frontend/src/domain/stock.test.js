@@ -51,3 +51,35 @@ describe('Validación de stock antes de cobrar', () => {
     expect(saleValidator.validate(modelo('500', null)).isValid).toBe(true)
   })
 })
+
+describe('Stock en vivo: se actualiza sin tocar el carrito ni repintar', () => {
+  const info = (extra) => new Map([[3, { id: 3, tracksStock: true, quantityAvailable: 0, ...extra }]])
+
+  it('el producto cambia solo si el stock cambió (si no, devuelve el mismo objeto)', async () => {
+    const { withStock } = await import('./stock')
+    const p = producto({ quantityAvailable: 10 })
+    expect(withStock(p, { id: 3, tracksStock: true, quantityAvailable: 10 })).toBe(p)
+    expect(withStock(p, undefined)).toBe(p)
+    expect(withStock(p, { id: 3, tracksStock: true, quantityAvailable: 0 })).toMatchObject({ quantityAvailable: 0, tracksStock: true })
+  })
+
+  it('el carrito conserva la cantidad aunque el stock baje a 0, y la validación avisa', () => {
+    const cart = Cart.empty().add(producto({ quantityAvailable: 10 }), 4)
+    const next = cart.withStock(info({ quantityAvailable: 0 }))
+    expect(next.lines[0].quantity).toBe(4)
+    expect(sellableStock(next.lines[0].product)).toBe(0)
+    const { isValid, errors } = saleValidator.validate({
+      sessionOpen: true, paymentMethodId: 1, paymentType: 'card', cashReceived: '', total: 46, hasDiscount: false,
+      lines: [{ productId: 3, name: 'Cuaderno', quantity: '4', unitPrice: 10, stock: sellableStock(next.lines[0].product) }],
+      customer: { mode: 'final' },
+    })
+    expect(isValid).toBe(false)
+    expect(JSON.stringify(errors)).toMatch(/agotado/)
+  })
+
+  it('si nada cambió, devuelve el mismo carrito (no hay repintado)', () => {
+    const cart = Cart.empty().add(producto({ quantityAvailable: 10 }), 2)
+    expect(cart.withStock(info({ quantityAvailable: 10 }))).toBe(cart)
+    expect(cart.withStock(new Map())).toBe(cart)
+  })
+})

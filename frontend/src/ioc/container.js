@@ -1,9 +1,9 @@
-import { createAuthentication } from '../application/usecases/authentication'
+﻿import { createAuthentication } from '../application/usecases/authentication'
 import { createCheckout } from '../application/usecases/checkoutSale'
 import { createFindCustomer } from '../application/usecases/customers'
 import { createLoadSaleSetup } from '../application/usecases/loadSaleSetup'
 import { createSalesHistory } from '../application/usecases/salesHistory'
-import { createListCategories, createSearchProducts } from '../application/usecases/searchProducts'
+import { createListCategories, createRefreshStock, createSearchProducts } from '../application/usecases/searchProducts'
 import { createAuthGateway } from '../infrastructure/gateways/authGateway'
 import { createCustomersGateway } from '../infrastructure/gateways/customersGateway'
 import { createPosGateway } from '../infrastructure/gateways/posGateway'
@@ -36,6 +36,7 @@ export const container = Object.freeze({
   auth: createAuthentication({ authGateway }),
   searchProducts: createSearchProducts({ productsGateway }),
   listCategories: createListCategories({ productsGateway }),
+  refreshStock: createRefreshStock({ productsGateway }),
   loadSaleSetup: createLoadSaleSetup({ posGateway }),
   salesHistory: createSalesHistory({ salesGateway, usersGateway }),
   findCustomer: createFindCustomer({ customersGateway }),

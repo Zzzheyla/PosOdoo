@@ -1,4 +1,4 @@
-/** Con menos caracteres el nombre y el código se buscan por prefijo (no hay índice útil para 1 o 2 letras). */
+﻿/** Con menos caracteres el nombre y el código se buscan por prefijo (no hay índice útil para 1 o 2 letras). */
 export const MIN_PARTIAL_SEARCH = 3
 export const MAX_NAME_LENGTH = 60
 export const MAX_CODE_LENGTH = 30
@@ -18,6 +18,14 @@ export function createSearchProducts({ productsGateway }) {
       code: clean(fields.code, MAX_CODE_LENGTH),
       barcode: clean(fields.barcode, MAX_BARCODE_LENGTH),
     }, categoryId ?? undefined)
+  }
+}
+
+/** Stock actual de los productos a la vista y del carrito (se consulta cada pocos segundos, sin recargar el catálogo). */
+export function createRefreshStock({ productsGateway }) {
+  return async function refreshStock(ids) {
+    const unique = [...new Set(ids)].slice(0, 100)
+    return unique.length === 0 ? [] : productsGateway.stock(unique)
   }
 }
 
