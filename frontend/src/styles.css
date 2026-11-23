@@ -36,3 +36,10 @@ body { background: #f4f2f5; }
 .change-box-lg strong { font-size: 1.5rem; }
 .customer-box { background: #faf8fa; border: 1px solid #e3dde2; border-radius: .5rem; padding: .6rem; }
 fieldset legend { float: none; font-size: .875rem; }
+.segmented { display: flex; flex-wrap: wrap; gap: .35rem; }
+.segmented .btn { border-radius: 999px; }
+.history-filters { display: grid; gap: .6rem; }
+.pdf-frame { height: 70vh; }
+.cart-table td, .cart-table th { vertical-align: middle; }
+.cart-table .qty-control { width: 7.5rem; margin-left: auto; }
+.filters-panel { background: var(--bs-light); border-radius: .5rem; padding: .75rem; }

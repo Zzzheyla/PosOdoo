@@ -1,14 +1,26 @@
 import { formatMoney } from '../../../domain/money'
 import ErrorAlert from './ErrorAlert'
+import FieldError from './FieldError'
 import QuantityControl from './QuantityControl'
 
-export default function CartPanel({ cart, cartError, onQuantity, onRemove, disabled }) {
+/**
+ * Carrito: textos alineados a la izquierda y números a la derecha (para sumar a la vista).
+ * Eliminar un producto y limpiar la venta piden confirmación (ver ConfirmDialog en SalePage).
+ */
+export default function CartPanel({ vm, disabled }) {
+  const { cart, cartError, quantityDrafts, validation } = vm
   const totals = cart.totals
   return (
     <section className="card shadow-sm">
       <div className="card-header bg-white d-flex justify-content-between align-items-center">
         <h2 className="h6 mb-0"><i className="bi bi-cart3 me-2" />Carrito</h2>
-        <span className="small text-secondary">{cart.itemCount} unidades</span>
+        <div className="d-flex align-items-center gap-2">
+          <span className="small text-secondary">{cart.itemCount} unidades</span>
+          <button type="button" className="btn btn-sm btn-outline-secondary" disabled={disabled || cart.isEmpty}
+            onClick={vm.requestClear}>
+            <i className="bi bi-eraser me-1" />Limpiar
+          </button>
+        </div>
       </div>
       <div className="card-body p-0">
         {cart.isEmpty ? (
@@ -17,39 +29,58 @@ export default function CartPanel({ cart, cartError, onQuantity, onRemove, disab
             Toque un producto para agregarlo.
           </p>
         ) : (
-          <ul className="list-group list-group-flush">
-            {cart.lines.map((line) => {
-              const amounts = cart.lineAmounts(line)
-              return (
-                <li key={line.product.id} className="list-group-item">
-                  <div className="d-flex justify-content-between gap-2">
-                    <div className="min-w-0">
-                      <div className="fw-semibold text-truncate">{line.product.name}</div>
-                      <div className="small text-secondary">{formatMoney(line.product.unitPrice)} c/u · IVA {line.product.taxRatePercent}%</div>
-                    </div>
-                    <button type="button" className="btn btn-sm btn-link text-danger p-0" disabled={disabled}
-                      onClick={() => onRemove(line.product.id)} aria-label={`Quitar ${line.product.name}`}>
-                      <i className="bi bi-trash3" />
-                    </button>
-                  </div>
-                  <div className="d-flex justify-content-between align-items-center mt-2">
-                    <QuantityControl value={line.quantity} disabled={disabled} label={line.product.name}
-                      onChange={(q) => onQuantity(line.product.id, q)} />
-                    <span className="fw-semibold">{formatMoney(amounts.total)}</span>
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
+          <div className="table-responsive">
+            <table className="table table-sm cart-table mb-0">
+              <thead className="table-light">
+                <tr>
+                  <th className="text-start ps-3">Producto</th>
+                  <th className="text-end">Cantidad</th>
+                  <th className="text-end">Total</th>
+                  <th className="pe-3"><span className="visually-hidden">Eliminar</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {cart.lines.map((line, index) => {
+                  const amounts = cart.lineAmounts(line)
+                  const id = line.product.id
+                  const errorId = `qty-error-${id}`
+                  const errors = validation.errorsFor(`lines[${index}].quantity`)
+                  return (
+                    <tr key={id}>
+                      <td className="text-start ps-3">
+                        <div className="fw-semibold">{line.product.name}</div>
+                        <div className="small text-secondary">{formatMoney(line.product.unitPrice)} c/u · IVA {line.product.taxRatePercent}%</div>
+                      </td>
+                      <td className="text-end">
+                        <QuantityControl text={quantityDrafts[id] ?? String(line.quantity)} label={line.product.name}
+                          disabled={disabled} invalid={errors.length > 0} describedBy={errorId}
+                          onType={(text) => vm.typeQuantity(id, text)} onStep={(q) => vm.changeQuantity(id, q)} />
+                        <FieldError id={errorId} messages={errors} />
+                      </td>
+                      <td className="text-end fw-semibold text-nowrap">{formatMoney(amounts.total)}</td>
+                      <td className="text-end pe-3">
+                        <button type="button" className="btn btn-sm btn-outline-danger" disabled={disabled}
+                          onClick={() => vm.requestRemove(line)} title="Eliminar" aria-label={`Eliminar ${line.product.name}`}>
+                          <i className="bi bi-trash3" />
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
         <ErrorAlert error={cartError} className="m-3 mb-0" />
       </div>
       <div className="card-footer bg-white">
-        <dl className="totals mb-0">
-          <dt>Subtotal</dt><dd>{formatMoney(totals.subtotal)}</dd>
-          <dt>IVA</dt><dd>{formatMoney(totals.tax)}</dd>
-          <dt className="fs-5">Total provisional</dt><dd className="fs-5 fw-bold">{formatMoney(totals.total)}</dd>
-        </dl>
+        <table className="table table-sm table-borderless mb-0 totals-table">
+          <tbody>
+            <tr><td className="text-start">Subtotal</td><td className="text-end">{formatMoney(totals.subtotal)}</td></tr>
+            <tr><td className="text-start">IVA</td><td className="text-end">{formatMoney(totals.tax)}</td></tr>
+            <tr className="fs-5 fw-bold border-top"><td className="text-start">Total provisional</td><td className="text-end">{formatMoney(totals.total)}</td></tr>
+          </tbody>
+        </table>
         <p className="small text-secondary mb-0 mt-1">El total definitivo, con descuentos, lo confirma Odoo al cobrar.</p>
       </div>
     </section>
