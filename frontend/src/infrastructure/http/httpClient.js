@@ -5,7 +5,32 @@ import { ErrorKind, OperationError } from '../../application/OperationError'
  * traduce ProblemDetails de la API .NET a OperationError (P08).
  */
 export function createHttpClient({ baseUrl, tokenStorage, fetchImpl = (...args) => fetch(...args), onUnauthorized }) {
-  async function request(method, path, { query, body, headers = {}, auth = true } = {}) {
+  async function request(method, path, options = {}) {
+    const response = await send(method, path, options)
+    const text = await response.text()
+    const data = text ? safeParse(text) : null
+    if (!response.ok) fail(response, data, options.auth ?? true)
+    return data
+  }
+
+  /** Descarga un archivo (por ejemplo, el PDF de una venta) con el mismo token y los mismos errores en español. */
+  async function download(path, options = {}) {
+    const response = await send('GET', path, { ...options, headers: { Accept: 'application/pdf, application/json' } })
+    if (!response.ok) {
+      const text = await response.text()
+      fail(response, text ? safeParse(text) : null, options.auth ?? true)
+    }
+    const disposition = response.headers?.get?.('Content-Disposition') ?? ''
+    const fileName = /filename="?([^";]+)"?/i.exec(disposition)?.[1] ?? 'documento.pdf'
+    return { blob: await response.blob(), fileName }
+  }
+
+  function fail(response, data, auth) {
+    if (response.status === 401 && auth) onUnauthorized?.(data?.detail)
+    throw toOperationError(response.status, data)
+  }
+
+  async function send(method, path, { query, body, headers = {}, auth = true } = {}) {
     const url = new URL(baseUrl + path, globalThis.location?.origin ?? 'http://localhost')
     for (const [key, value] of Object.entries(query ?? {})) {
       if (value !== undefined && value !== null && value !== '') url.searchParams.set(key, String(value))
@@ -16,9 +41,8 @@ export function createHttpClient({ baseUrl, tokenStorage, fetchImpl = (...args) 
     const token = auth ? tokenStorage?.getToken() : null
     if (token) finalHeaders.Authorization = `Bearer ${token}`
 
-    let response
     try {
-      response = await fetchImpl(url, {
+      return await fetchImpl(url, {
         method,
         headers: finalHeaders,
         body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -31,18 +55,9 @@ export function createHttpClient({ baseUrl, tokenStorage, fetchImpl = (...args) 
         retryable: true,
       })
     }
-
-    const text = await response.text()
-    const data = text ? safeParse(text) : null
-
-    if (!response.ok) {
-      if (response.status === 401 && auth) onUnauthorized?.()
-      throw toOperationError(response.status, data)
-    }
-    return data
   }
 
-  return { request }
+  return { request, download }
 }
 
 function safeParse(text) {

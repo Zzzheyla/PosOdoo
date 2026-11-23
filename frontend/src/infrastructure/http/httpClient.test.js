@@ -74,3 +74,19 @@ describe('P08 · Errores comprensibles cuando falla la API .NET', () => {
   })
 })
 
+
+describe('Bloqueo de usuarios desde Odoo', () => {
+  it('un 401 cierra la sesión y entrega el motivo que dio la API', async () => {
+    let reason
+    const http = createHttpClient({
+      baseUrl: '',
+      tokenStorage: { getToken: () => 't' },
+      fetchImpl: async () => json(401, { title: 'Sesión finalizada', detail: 'Su cuenta fue bloqueada en Odoo.' }),
+      onUnauthorized: (r) => { reason = r },
+    })
+    const error = await http.request('GET', '/api/sales').catch((e) => e)
+
+    expect(error.kind).toBe(ErrorKind.Unauthorized)
+    expect(reason).toBe('Su cuenta fue bloqueada en Odoo.')
+  })
+})
