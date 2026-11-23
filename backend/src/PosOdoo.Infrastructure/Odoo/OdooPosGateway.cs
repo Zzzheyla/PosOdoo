@@ -31,28 +31,25 @@ public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> option
         if (query.CategoryId is int categoryId)
             filters.Add(new object[] { "pos_categ_ids", "in", new[] { categoryId } });
 
-        // Sin texto se ordena por código (índice de Odoo): ordenar un millón de nombres tarda segundos.
-        if (query.Text is not string text)
-            return await ReadProducts(filters, limit, ct, order: "default_code asc, id asc");
+        // Cada campo es un filtro aparte y se combinan con "Y". Con 3 o más caracteres el nombre (ignorando tildes) y el
+        // código buscan coincidencias parciales (índice trigram); con menos, por prefijo. El código de barras es por prefijo.
+        if (query.Name is string name)
+            filters.AddRange(name.Length >= MinTextForPartialSearch
+                ? AccentVariants.NameDomain(name)
+                : [new object[] { "name", "=ilike", Prefix(name) }]);
+        if (query.Code is string code)
+            filters.Add(code.Length >= MinTextForPartialSearch
+                ? new object[] { "default_code", "ilike", code }
+                : new object[] { "default_code", "=ilike", Prefix(code) });
+        if (query.Barcode is string barcode)
+            filters.Add(new object[] { "barcode", "=ilike", Prefix(barcode) });
 
-        // Nombre (product.template) y código / código de barras (product.product) van en dos consultas indexadas.
-        // Un solo dominio con OR entre las dos tablas obliga a PostgreSQL a recorrer el millón de productos (> 1 s).
-        bool partial = text.Length >= MinTextForPartialSearch;
-        object[] byCodeFilter =
-        [
-            "|",
-            new object[] { "default_code", partial ? "ilike" : "=", text },
-            new object[] { "barcode", "=", text }
-        ];
-        var byCode = ReadProducts([.. filters, .. byCodeFilter], limit, ct);
-        var byName = partial
-            ? ReadProducts([.. filters, .. AccentVariants.NameDomain(text)], limit, ct)
-            : Task.FromResult<IReadOnlyList<CatalogProduct>>([]);
-        await Task.WhenAll(byCode, byName);
-
-        // Primero lo que coincide por código (lector de código de barras), después por nombre.
-        return byCode.Result.Concat(byName.Result).DistinctBy(p => p.Id).Take(limit).ToList();
+        // Ordenar por código usa el índice de Odoo: ordenar un millón de nombres tarda segundos.
+        return await ReadProducts(filters, limit, ct, order: "default_code asc, id asc");
     }
+
+    /// <summary>Patrón "empieza por" para =ilike, escapando los comodines de SQL.</summary>
+    static string Prefix(string text) => text.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
 
     public async Task<IReadOnlyList<PosCategoryInfo>> GetPosCategories(CancellationToken ct = default)
     {

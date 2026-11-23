@@ -1,4 +1,4 @@
-using PosOdoo.Application.Dtos;
+﻿using PosOdoo.Application.Dtos;
 using PosOdoo.Application.Exceptions;
 using PosOdoo.Application.Gateways;
 using PosOdoo.Application.UseCases.GetProductCategories;
@@ -44,21 +44,35 @@ public class FilterTests
     }
 
     [Fact]
-    public async Task Catalogo_envia_texto_y_categoria_al_gateway()
+    public async Task Catalogo_envia_cada_campo_por_separado_al_gateway()
     {
         var gateway = new FakePosErpGateway();
-        await new SearchProductsInteractor(gateway, new ProductsOutput()).Handle("  cuad ", categoryId: 2);
+        await new SearchProductsInteractor(gateway, new ProductsOutput()).Handle("  cuad ", " PROD-00 ", "779", categoryId: 2);
 
-        Assert.Equal(new ProductQuery("cuad", 2), gateway.LastProductQuery);
+        Assert.Equal(new ProductQuery("cuad", "PROD-00", "779", 2), gateway.LastProductQuery);
     }
 
     [Fact]
-    public async Task Catalogo_rechaza_categoria_invalida_y_texto_largo()
+    public async Task Catalogo_sin_filtros_envia_todo_en_null()
+    {
+        var gateway = new FakePosErpGateway();
+        await new SearchProductsInteractor(gateway, new ProductsOutput()).Handle(null, "  ", null);
+
+        Assert.Equal(new ProductQuery(null, null, null, null), gateway.LastProductQuery);
+    }
+
+    [Fact]
+    public async Task Catalogo_rechaza_categoria_invalida_largos_y_caracteres_no_permitidos()
     {
         var interactor = new SearchProductsInteractor(new FakePosErpGateway(), new ProductsOutput());
 
-        await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(null, categoryId: 0));
-        await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(new string('a', 61)));
+        await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(null, null, null, categoryId: 0));
+        await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(new string('a', 61), null, null));
+        await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(null, new string('A', 31), null));
+        await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(null, null, new string('1', 21)));
+        await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle("<script>", null, null));
+        await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(null, "PROD 01", null));
+        await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(null, null, "77A9"));
     }
 
     [Fact]
@@ -104,6 +118,7 @@ public class FilterTests
         Assert.Equal(["number", "customer", "identification"], error.Errors.Select(e => e.PropertyName));
         Assert.All(error.Errors, e => Assert.Contains("solo admite", e.Message));
     }
+
 
     [Fact]
     public async Task Cajero_con_filtros_sigue_viendo_solo_sus_ventas()

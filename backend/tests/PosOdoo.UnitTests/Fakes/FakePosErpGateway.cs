@@ -1,4 +1,4 @@
-using PosOdoo.Application.Gateways;
+﻿using PosOdoo.Application.Gateways;
 using PosOdoo.Domain.Customers;
 using PosOdoo.Domain.Products;
 
@@ -37,7 +37,9 @@ public class FakePosErpGateway : IPosErpGateway
     {
         LastProductQuery = query;
         return Task.FromResult<IReadOnlyList<CatalogProduct>>(Products
-            .Where(p => p.AvailableInPos && (query.Text is null || p.Name.Contains(query.Text, StringComparison.OrdinalIgnoreCase)))
+            .Where(p => p.AvailableInPos && (query.Name is null || p.Name.Contains(query.Name, StringComparison.OrdinalIgnoreCase))
+                && (query.Code is null || (p.Code ?? "").Contains(query.Code, StringComparison.OrdinalIgnoreCase))
+                && (query.Barcode is null || (p.Barcode ?? "").StartsWith(query.Barcode, StringComparison.OrdinalIgnoreCase)))
             .Take(limit).ToList());
     }
 

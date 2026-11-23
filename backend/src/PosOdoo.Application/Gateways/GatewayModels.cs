@@ -1,4 +1,4 @@
-namespace PosOdoo.Application.Gateways;
+﻿namespace PosOdoo.Application.Gateways;
 
 public record PaymentMethodInfo(int Id, string Name, string Type)
 {
@@ -67,7 +67,8 @@ public record NewCustomer(CustomerIdentification Identification, string Name, st
 public record SaleRegistration(SaleAggregate Sale, int SessionId, int PaymentMethodId);
 
 /// <summary>Búsqueda en el catálogo: texto (nombre, código o código de barras) y categoría del POS, ambos opcionales.</summary>
-public record ProductQuery(string? Text, int? CategoryId);
+/// <summary>Filtros del catálogo: cada campo se busca por separado y se combinan con "Y".</summary>
+public record ProductQuery(string? Name, string? Code, string? Barcode, int? CategoryId);
 
 /// <summary>Categoría del Punto de venta (pos.category): son los segmentos del filtro del catálogo.</summary>
 public record PosCategoryInfo(int Id, string Name);
