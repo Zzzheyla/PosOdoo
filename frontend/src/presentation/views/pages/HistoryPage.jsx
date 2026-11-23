@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+﻿import { Link } from 'react-router-dom'
 import { formatMoney } from '../../../domain/money'
 import { HistoryMessages as M, PdfMessages } from '../../../resources/messages'
 import { Limits } from '../../../validation/textRules'
@@ -61,11 +61,11 @@ export default function HistoryPage() {
         <div className="filters-panel">
           <div className="row g-2 align-items-end">
             <FilterField id="f-number" label="N.º de orden" placeholder="Ej. 000123" value={filters.number}
-              kind="order" max={Limits.orderNumberMax} onChange={(v) => setFilter('number', v)} className="col-md-2" />
+              kind="digits" max={Limits.orderNumberMax} onChange={(v) => setFilter('number', v)} className="col-md-2" />
             <FilterField id="f-customer" label="Cliente" placeholder="Ej. María López" value={filters.customer}
-              kind="name" max={Limits.searchMax} onChange={(v) => setFilter('customer', v)} />
+              kind="letters" max={Limits.searchMax} onChange={(v) => setFilter('customer', v)} />
             <FilterField id="f-identification" label="Identificación" placeholder="Ej. 1710034065" value={filters.identification}
-              kind="alphanumeric" max={Limits.identificationMax} onChange={(v) => setFilter('identification', v)} />
+              kind="digits" max={Limits.identificationMax} onChange={(v) => setFilter('identification', v)} />
             {isManager && (
               <div className="col-md-3">
                 <label htmlFor="f-cashier" className="form-label small fw-semibold text-secondary mb-1">Cajero</label>
