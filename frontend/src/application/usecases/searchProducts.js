@@ -1,7 +1,7 @@
 ﻿/** Con menos caracteres el nombre y el código se buscan por prefijo (no hay índice útil para 1 o 2 letras). */
 export const MIN_PARTIAL_SEARCH = 3
 export const MAX_NAME_LENGTH = 60
-export const MAX_CODE_LENGTH = 30
+export const MAX_CODE_LENGTH = 10
 export const MAX_BARCODE_LENGTH = 20
 
 const clean = (value, max) => {

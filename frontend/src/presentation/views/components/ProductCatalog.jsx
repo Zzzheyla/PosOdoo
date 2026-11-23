@@ -33,11 +33,11 @@ export default function ProductCatalog({ catalog, search, onSearchField, hasSear
         </div>
         <div className="row g-2">
           <SearchField id="s-name" label="Nombre" placeholder="Ej. Cuaderno" value={search.name}
-            kind="search" max={MAX_NAME_LENGTH} onChange={(v) => onSearchField('name', v)} />
+            kind="productName" max={MAX_NAME_LENGTH} onChange={(v) => onSearchField('name', v)} />
           <SearchField id="s-code" label="Código" placeholder="Ej. PROD-001" value={search.code}
             kind="code" max={MAX_CODE_LENGTH} onChange={(v) => onSearchField('code', v)} />
           <SearchField id="s-barcode" label="Código de barras" placeholder="Ej. 7790999" value={search.barcode}
-            kind="digits" max={MAX_BARCODE_LENGTH} inputMode="numeric" onChange={(v) => onSearchField('barcode', v)} />
+            kind="code" max={MAX_BARCODE_LENGTH} onChange={(v) => onSearchField('barcode', v)} />
         </div>
         <div className="form-text">
           {`Los resultados se actualizan mientras escribe. Con menos de ${MIN_PARTIAL_SEARCH} caracteres se busca por el inicio del dato.`}
