@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
 using PosOdoo.Application.Gateways;
@@ -21,17 +22,47 @@ public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> option
 
     static readonly string[] PartnerFields = ["id", "name", "vat", "email"];
 
-    public async Task<IReadOnlyList<CatalogProduct>> SearchProducts(string? search, int limit, CancellationToken ct = default)
+    /// <summary>Con 3 o más caracteres se usa el índice trigram de Odoo sobre el nombre; con menos, solo código exacto.</summary>
+    public const int MinTextForPartialSearch = 3;
+
+    public async Task<IReadOnlyList<CatalogProduct>> SearchProducts(ProductQuery query, int limit, CancellationToken ct = default)
     {
-        List<object> domain = [new object[] { "available_in_pos", "=", true }, new object[] { "sale_ok", "=", true }];
-        if (search is not null)
+        List<object> filters = [new object[] { "available_in_pos", "=", true }, new object[] { "sale_ok", "=", true }];
+        if (query.CategoryId is int categoryId)
+            filters.Add(new object[] { "pos_categ_ids", "in", new[] { categoryId } });
+
+        // Sin texto se ordena por código (índice de Odoo): ordenar un millón de nombres tarda segundos.
+        if (query.Text is not string text)
+            return await ReadProducts(filters, limit, ct, order: "default_code asc, id asc");
+
+        // Nombre (product.template) y código / código de barras (product.product) van en dos consultas indexadas.
+        // Un solo dominio con OR entre las dos tablas obliga a PostgreSQL a recorrer el millón de productos (> 1 s).
+        bool partial = text.Length >= MinTextForPartialSearch;
+        object[] byCodeFilter =
+        [
+            "|",
+            new object[] { "default_code", partial ? "ilike" : "=", text },
+            new object[] { "barcode", "=", text }
+        ];
+        var byCode = ReadProducts([.. filters, .. byCodeFilter], limit, ct);
+        var byName = partial
+            ? ReadProducts([.. filters, new object[] { "name", "ilike", text }], limit, ct)
+            : Task.FromResult<IReadOnlyList<CatalogProduct>>([]);
+        await Task.WhenAll(byCode, byName);
+
+        // Primero lo que coincide por código (lector de código de barras), después por nombre.
+        return byCode.Result.Concat(byName.Result).DistinctBy(p => p.Id).Take(limit).ToList();
+    }
+
+    public async Task<IReadOnlyList<PosCategoryInfo>> GetPosCategories(CancellationToken ct = default)
+    {
+        var rows = await client.Call("pos.category", "search_read", new
         {
-            domain.AddRange(["|", "|",
-                new object[] { "name", "ilike", search },
-                new object[] { "default_code", "ilike", search },
-                new object[] { "barcode", "=", search }]);
-        }
-        return await ReadProducts(domain, limit, ct);
+            domain = Array.Empty<object>(),
+            fields = new[] { "id", "name" },
+            order = "sequence asc, name asc"
+        }, ct);
+        return rows.EnumerateArray().Select(r => new PosCategoryInfo(r.GetInt("id"), r.GetText("name") ?? "")).ToList();
     }
 
     public async Task<IReadOnlyList<CatalogProduct>> GetProductsByIds(IEnumerable<int> ids, CancellationToken ct = default)
@@ -41,9 +72,10 @@ public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> option
         return await ReadProducts(domain, limit: 0, ct);
     }
 
-    async Task<IReadOnlyList<CatalogProduct>> ReadProducts(IEnumerable<object> domain, int limit, CancellationToken ct)
+    async Task<IReadOnlyList<CatalogProduct>> ReadProducts(IEnumerable<object> domain, int limit, CancellationToken ct,
+        string order = "name asc")
     {
-        var args = new Dictionary<string, object> { ["domain"] = domain, ["fields"] = ProductFields, ["order"] = "name asc" };
+        var args = new Dictionary<string, object> { ["domain"] = domain, ["fields"] = ProductFields, ["order"] = order };
         if (limit > 0) args["limit"] = limit;
 
         var rows = (await client.Call("product.product", "search_read", args, ct)).EnumerateArray().ToList();
@@ -190,13 +222,34 @@ public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> option
             "Odoo aceptó la petición pero la venta no aparece registrada.", requestMayHaveBeenProcessed: true);
     }
 
-    public async Task<(IReadOnlyList<ErpSaleRecord> Items, int TotalCount)> SearchSales(
-        int offset, int limit, int? cashierUserId, CancellationToken ct = default)
+    /// <summary>
+    /// Tope del conteo cuando se filtra por cliente: contar 600 000 coincidencias de un nombre muy común
+    /// tardaría más de 1 s; se cuenta hasta este número y la vista muestra "más de 10.000".
+    /// </summary>
+    public const int CustomerFilterCountCap = 10_000;
+
+    public async Task<SalesPage> SearchSales(int offset, int limit, SalesQuery query, CancellationToken ct = default)
     {
+        // Cada filtro usa un índice (ver odoo/setup/carga_masiva.py): config_id + user_id/state + date_order,
+        // trigram en el número de orden y en el nombre y la identificación del cliente.
         List<object> domain = [new object[] { "config_id", "=", options.Value.PosConfigId }];
-        if (cashierUserId is int cashier)
+        if (query.CashierUserId is int cashier)
             domain.Add(new object[] { "user_id", "=", cashier });
-        var rows = await client.Call("pos.order", "search_read", new
+        if (query.State is string state)
+            domain.Add(new object[] { "state", "=", state });
+        if (query.FromUtc is DateTime from)
+            domain.Add(new object[] { "date_order", ">=", from.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) });
+
+        // Filtros segmentados: cada columna es un filtro independiente y se combinan con Y.
+        if (query.OrderNumber is string number)
+            domain.Add(new object[] { "name", Operator(number), number });
+        if (query.CustomerName is string customer)
+            domain.Add(new object[] { "partner_id.name", Operator(customer), customer });
+        if (query.CustomerIdentification is string identification)
+            domain.Add(new object[] { "partner_id.vat", Operator(identification), identification });
+
+        bool capCount = query.CustomerName is not null || query.CustomerIdentification is not null;
+        var rows = client.Call("pos.order", "search_read", new
         {
             domain,
             fields = OrderFields,
@@ -204,9 +257,18 @@ public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> option
             offset,
             limit
         }, ct);
-        var count = await client.Call("pos.order", "search_count", new { domain }, ct);
-        return (rows.EnumerateArray().Select(MapOrder).ToList(), count.GetInt32());
+        var count = capCount
+            ? client.Call("pos.order", "search_count", new { domain, limit = CustomerFilterCountCap + 1 }, ct)
+            : client.Call("pos.order", "search_count", new { domain }, ct);
+        await Task.WhenAll(rows, count);
+
+        int total = count.Result.GetInt32();
+        bool capped = capCount && total > CustomerFilterCountCap;
+        return new SalesPage(rows.Result.EnumerateArray().Select(MapOrder).ToList(), capped ? CustomerFilterCountCap : total, capped);
     }
+
+    /// <summary>Con 3 o más caracteres busca "contiene" (usa el índice trigram); con menos, el valor exacto.</summary>
+    static string Operator(string text) => text.Length >= MinTextForPartialSearch ? "ilike" : "=";
 
     public async Task<ErpSaleDetail?> GetSaleDetail(int id, CancellationToken ct = default)
     {
