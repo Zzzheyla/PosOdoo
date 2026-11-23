@@ -1,4 +1,4 @@
-import { IDENTIFICATION_LABELS, IdentificationType } from '../../../domain/identification'
+﻿import { IDENTIFICATION_LABELS, IdentificationType } from '../../../domain/identification'
 import { Limits } from '../../../validation/textRules'
 import { applyFilter, filtered, identificationFilter } from '../../inputFilters'
 import ErrorAlert from './ErrorAlert'
@@ -37,7 +37,16 @@ export default function CustomerSection({ vm, disabled }) {
             </select>
             <input className={`form-control ${numberErrors.length ? 'is-invalid' : ''}`} placeholder="Escriba la cédula, RUC o pasaporte"
               value={customer.number} maxLength={numberFilter.max} aria-label="Número de identificación" inputMode={numberFilter.kind === 'digits' ? 'numeric' : 'text'}
-              onChange={filtered(numberFilter.kind, numberFilter.max, (number) => updateCustomer({ number }))} />
+              onChange={(e) => {
+                const raw = e.target.value
+                // Con Cédula o RUC solo hay dígitos: si el cajero teclea una letra, el tipo pasa solo a Pasaporte (letras y números).
+                if (customer.type !== IdentificationType.Pasaporte && /\p{L}/u.test(raw)) {
+                  const f = identificationFilter(IdentificationType.Pasaporte)
+                  updateCustomer({ type: IdentificationType.Pasaporte, number: applyFilter(f.kind, raw, f.max) })
+                } else {
+                  updateCustomer({ number: applyFilter(numberFilter.kind, raw, numberFilter.max) })
+                }
+              }} />
             <span className="input-group-text bg-white" aria-live="polite">
               {searching
                 ? <span className="spinner-border spinner-border-sm text-secondary" aria-label="Verificando cliente" />
