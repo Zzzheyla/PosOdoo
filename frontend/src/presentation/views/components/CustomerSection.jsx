@@ -1,10 +1,18 @@
 import { IDENTIFICATION_LABELS, IdentificationType } from '../../../domain/identification'
+import { Limits } from '../../../validation/textRules'
+import { applyFilter, filtered, identificationFilter } from '../../inputFilters'
 import ErrorAlert from './ErrorAlert'
+import FieldError from './FieldError'
 
 /** Cliente: Consumidor Final por defecto, o identificado con cédula, RUC o pasaporte (Ecuador). */
 export default function CustomerSection({ vm, disabled }) {
-  const { customer, setCustomerMode, updateCustomer, searchCustomer, customerError } = vm
+  const { customer, setCustomerMode, updateCustomer, searchCustomer, validation } = vm
   const { lookup } = customer
+  const numberFilter = identificationFilter(customer.type)
+  const numberErrors = validation.errorsFor('customer.number')
+  const nameErrors = validation.errorsFor('customer.name')
+  const emailErrors = validation.errorsFor('customer.email')
+  const searching = lookup.status === 'searching'
   const identified = customer.mode === 'identified'
 
   return (
@@ -21,19 +29,23 @@ export default function CustomerSection({ vm, disabled }) {
         <div className="customer-box">
           <div className="input-group input-group-sm">
             <select className="form-select flex-grow-0 w-auto" value={customer.type} aria-label="Tipo de identificación"
-              onChange={(e) => updateCustomer({ type: e.target.value })}>
+              onChange={(e) => {
+                const f = identificationFilter(e.target.value)
+                updateCustomer({ type: e.target.value, number: applyFilter(f.kind, customer.number, f.max) })
+              }}>
               {Object.values(IdentificationType).map((t) => <option key={t} value={t}>{IDENTIFICATION_LABELS[t]}</option>)}
             </select>
-            <input className={`form-control ${customerError ? 'is-invalid' : ''}`} placeholder="Número" value={customer.number}
-              maxLength={20} aria-label="Número de identificación"
-              onChange={(e) => updateCustomer({ number: e.target.value.trim() })}
-              onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), searchCustomer())} />
-            <button type="button" className="btn btn-outline-secondary" onClick={searchCustomer}
-              disabled={!!customerError || !customer.number || lookup.status === 'searching'}>
-              {lookup.status === 'searching' ? <span className="spinner-border spinner-border-sm" /> : <><i className="bi bi-search me-1" />Buscar</>}
-            </button>
+            <input className={`form-control ${numberErrors.length ? 'is-invalid' : ''}`} placeholder="Escriba la cédula, RUC o pasaporte"
+              value={customer.number} maxLength={numberFilter.max} aria-label="Número de identificación" inputMode={numberFilter.kind === 'digits' ? 'numeric' : 'text'}
+              onChange={filtered(numberFilter.kind, numberFilter.max, (number) => updateCustomer({ number }))} />
+            <span className="input-group-text bg-white" aria-live="polite">
+              {searching
+                ? <span className="spinner-border spinner-border-sm text-secondary" aria-label="Verificando cliente" />
+                : <i className={`bi ${lookup.status === 'found' ? 'bi-person-check text-success' : 'bi-search text-secondary'}`} />}
+            </span>
           </div>
-          {customerError && <div className="text-danger small mt-1"><i className="bi bi-x-circle me-1" />{customerError}</div>}
+          <FieldError messages={numberErrors} />
+          <FieldError messages={validation.errorsFor('customer.lookup')} />
 
           {lookup.status === 'found' && (
             <div className="small mt-2 text-success"><i className="bi bi-person-check me-1" />{lookup.found.name}</div>
@@ -41,16 +53,20 @@ export default function CustomerSection({ vm, disabled }) {
           {lookup.status === 'notfound' && (
             <div className="mt-2">
               <div className="small text-secondary mb-1"><i className="bi bi-info-circle me-1" />No está registrado: se creará en Odoo con estos datos.</div>
-              <input className="form-control form-control-sm mb-1" placeholder="Nombre completo o razón social" value={customer.name} maxLength={100}
-                aria-label="Nombre del cliente" onChange={(e) => updateCustomer({ name: e.target.value })} />
-              <input className="form-control form-control-sm" type="email" placeholder="Correo (opcional)" value={customer.email} maxLength={100}
-                aria-label="Correo del cliente" onChange={(e) => updateCustomer({ email: e.target.value })} />
+              <input className={`form-control form-control-sm ${nameErrors.length ? 'is-invalid' : ''}`} placeholder="Nombre completo o razón social"
+                value={customer.name} maxLength={Limits.nameMax} aria-label="Nombre del cliente"
+                onChange={filtered('name', Limits.nameMax, (name) => updateCustomer({ name }))} />
+              <FieldError messages={nameErrors} />
+              <input className={`form-control form-control-sm mt-1 ${emailErrors.length ? 'is-invalid' : ''}`} type="text" inputMode="email"
+                placeholder="Correo (opcional)" value={customer.email} maxLength={Limits.emailMax} aria-label="Correo del cliente"
+                onChange={filtered('email', Limits.emailMax, (email) => updateCustomer({ email }))} />
+              <FieldError messages={emailErrors} />
             </div>
           )}
-          {lookup.status === 'idle' && !customerError && customer.number && (
-            <div className="small text-secondary mt-1">Pulse Buscar para verificar el cliente.</div>
+          {!customer.number && (
+            <div className="small text-secondary mt-1">El cliente se busca en Odoo en cuanto el número es válido.</div>
           )}
-          <ErrorAlert error={lookup.error} className="mt-2 mb-0 py-2 small" />
+          <ErrorAlert error={lookup.error} className="mt-2 mb-0 py-2 small" onRetry={searchCustomer} />
         </div>
       )}
     </fieldset>

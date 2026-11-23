@@ -3,18 +3,22 @@ import { Cart } from '../../domain/Cart'
 import { IdentificationType, validateIdentification } from '../../domain/identification'
 import { cashPayment } from '../../domain/payment'
 import { useDependencies } from '../../ioc/DependencyContext'
+import { saleValidator } from '../../validation/validators/saleValidator'
+import { useModelValidation } from './useModelValidation'
 
 /**
  * ViewModel de la pantalla de venta. Orquesta los casos de uso y expone estado listo para la vista.
  * La lógica de negocio está en Cart (dominio) y checkoutSale (aplicación), no aquí.
  */
 export function useSaleViewModel() {
-  const { searchProducts, loadSaleSetup, createCheckout, findCustomer } = useDependencies()
+  const { searchProducts, listCategories, loadSaleSetup, createCheckout, findCustomer } = useDependencies()
   const checkout = useMemo(() => createCheckout(), [createCheckout])
 
   const [setup, setSetup] = useState({ status: 'loading', session: null, discounts: [], error: null })
   const [catalog, setCatalog] = useState({ status: 'idle', products: [], error: null })
   const [search, setSearch] = useState('')
+  const [categoryId, setCategoryId] = useState(null)
+  const [categories, setCategories] = useState([])
   const [cart, setCart] = useState(Cart.empty())
   const [paymentMethodId, setPaymentMethodId] = useState(null)
   const [discountCode, setDiscountCode] = useState('NINGUNO')
@@ -22,7 +26,13 @@ export function useSaleViewModel() {
   const [customer, setCustomer] = useState(emptyCustomer)
   const [submit, setSubmit] = useState({ status: 'idle', result: null, error: null })
   const [cartError, setCartError] = useState(null)
+  // Texto que el cajero escribe en cada cantidad. Si no es válido (vacío, 0...), se muestra el aviso,
+  // el carrito conserva la última cantidad válida y la venta NO se puede guardar hasta corregirlo.
+  const [quantityDrafts, setQuantityDrafts] = useState({})
+  const [pendingRemoval, setPendingRemoval] = useState(null)
+  const [clearOpen, setClearOpen] = useState(false)
   const searchSeq = useRef(0)
+  const lookupSeq = useRef(0)
 
   const reloadSetup = useCallback(async () => {
     setSetup((s) => ({ ...s, status: 'loading', error: null }))
@@ -35,11 +45,11 @@ export function useSaleViewModel() {
     }
   }, [loadSaleSetup])
 
-  const runSearch = useCallback(async (text) => {
+  const runSearch = useCallback(async (text, category) => {
     const seq = ++searchSeq.current
     setCatalog((c) => ({ ...c, status: 'loading', error: null }))
     try {
-      const products = await searchProducts(text)
+      const products = await searchProducts(text, category)
       if (seq === searchSeq.current) setCatalog({ status: 'ready', products, error: null })
     } catch (error) {
       if (seq === searchSeq.current) setCatalog({ status: 'error', products: [], error })
@@ -48,14 +58,15 @@ export function useSaleViewModel() {
 
   useEffect(() => {
     reloadSetup()
-    runSearch('')
-  }, [reloadSetup, runSearch])
+    listCategories().then(setCategories).catch(() => setCategories([]))
+  }, [reloadSetup, listCategories])
 
-  // Búsqueda con una pequeña espera para no llamar a la API en cada tecla.
+  // Búsqueda mientras se escribe (sin botón): espera 300 ms sin teclear para no llamar a la API en cada tecla.
+  // Cambiar de categoría filtra al instante.
   useEffect(() => {
-    const id = setTimeout(() => runSearch(search), 300)
+    const id = setTimeout(() => runSearch(search, categoryId), search ? 300 : 0)
     return () => clearTimeout(id)
-  }, [search, runSearch])
+  }, [search, categoryId, runSearch])
 
   // Las reglas del carrito viven en Cart (dominio). Si una regla falla, se muestra el mensaje.
   const applyCart = (change) => {
@@ -68,9 +79,46 @@ export function useSaleViewModel() {
     }
   }
 
-  const addProduct = (product) => applyCart((c) => c.add(product, 1))
-  const removeProduct = (productId) => applyCart((c) => c.remove(productId))
-  const changeQuantity = (productId, quantity) => applyCart((c) => c.setQuantity(productId, quantity))
+  const dropDraft = (productId) =>
+    setQuantityDrafts((d) => {
+      if (!(productId in d)) return d
+      const { [productId]: _removed, ...rest } = d
+      return rest
+    })
+
+  const addProduct = (product) => {
+    dropDraft(product.id)
+    applyCart((c) => c.add(product, 1))
+  }
+
+  /** Botones + y −: siempre dejan una cantidad entera válida. */
+  const changeQuantity = (productId, quantity) => {
+    dropDraft(productId)
+    applyCart((c) => c.setQuantity(productId, Math.min(Math.max(1, Math.trunc(quantity)), 10000)))
+  }
+
+  /** Lo que se escribe en la cantidad: solo dígitos (el filtro ya bloqueó "-", "e", "." y ","). */
+  const typeQuantity = (productId, text) => {
+    validation.touch(`lines[${cart.lines.findIndex((l) => l.product.id === productId)}].quantity`)
+    const value = Number(text)
+    if (/^\d+$/.test(text) && value > 0 && value <= 10000) {
+      dropDraft(productId)
+      applyCart((c) => c.setQuantity(productId, value))
+    } else {
+      setQuantityDrafts((d) => ({ ...d, [productId]: text }))
+    }
+  }
+
+  // Eliminar un producto pide confirmación (el cajero pudo equivocarse de producto).
+  const requestRemove = (line) => setPendingRemoval(line)
+  const cancelRemove = () => setPendingRemoval(null)
+  const confirmRemove = () => {
+    if (pendingRemoval) {
+      dropDraft(pendingRemoval.product.id)
+      applyCart((c) => c.remove(pendingRemoval.product.id))
+    }
+    setPendingRemoval(null)
+  }
 
   // --- Pago
   const paymentMethod = setup.session?.paymentMethods.find((m) => m.id === paymentMethodId) ?? null
@@ -91,16 +139,30 @@ export function useSaleViewModel() {
       return next
     })
 
-  const searchCustomer = async () => {
-    if (customerError || !customer.number.trim()) return
+  // El cliente se verifica solo en cuanto la identificación es válida (sin botón Buscar).
+  const lookupCustomer = useCallback(async (type, number) => {
+    const seq = ++lookupSeq.current
     setCustomer((c) => ({ ...c, lookup: { status: 'searching', found: null, error: null } }))
     try {
-      const found = await findCustomer(customer.type, customer.number)
-      setCustomer((c) => ({ ...c, lookup: { status: found ? 'found' : 'notfound', found, error: null } }))
+      const found = await findCustomer(type, number)
+      if (seq === lookupSeq.current)
+        setCustomer((c) => ({ ...c, lookup: { status: found ? 'found' : 'notfound', found, error: null } }))
     } catch (error) {
-      setCustomer((c) => ({ ...c, lookup: { status: 'error', found: null, error } }))
+      if (seq === lookupSeq.current) setCustomer((c) => ({ ...c, lookup: { status: 'error', found: null, error } }))
     }
-  }
+  }, [findCustomer])
+
+  const numberToLookup = customer.mode === 'identified' && !customerError ? customer.number.trim() : ''
+  useEffect(() => {
+    if (!numberToLookup) {
+      lookupSeq.current++ // descarta una respuesta que llegue tarde
+      return
+    }
+    const id = setTimeout(() => lookupCustomer(customer.type, numberToLookup), 400)
+    return () => clearTimeout(id)
+  }, [numberToLookup, customer.type, lookupCustomer])
+
+  const searchCustomer = () => numberToLookup && lookupCustomer(customer.type, numberToLookup)
 
   const customerPayload = () => {
     if (customer.mode !== 'identified') return null
@@ -113,18 +175,36 @@ export function useSaleViewModel() {
     }
   }
 
-  const customerReady =
-    customer.mode === 'final' ||
-    (!customerError && customer.number.trim() !== '' &&
-      (customer.lookup.status === 'found' || (customer.lookup.status === 'notfound' && customer.name.trim().length >= 3)))
+  // Modelo que se valida antes de cobrar (mismas reglas que la API; ver src/validation/validators/saleValidator.js).
+  const saleModel = useMemo(() => ({
+    sessionOpen: !!setup.session,
+    lines: cart.lines.map((l) => ({
+      productId: l.product.id,
+      name: l.product.name,
+      quantity: quantityDrafts[l.product.id] ?? String(l.quantity),
+      unitPrice: l.product.unitPrice,
+    })),
+    paymentMethodId,
+    paymentType,
+    cashReceived,
+    total: cart.totals.total,
+    hasDiscount: !!hasDiscount,
+    customer: {
+      mode: customer.mode,
+      type: customer.type,
+      number: customer.number,
+      name: customer.name,
+      email: customer.email,
+      lookupStatus: customer.lookup.status,
+    },
+  }), [setup.session, cart, quantityDrafts, paymentMethodId, paymentType, cashReceived, hasDiscount, customer])
+  const validation = useModelValidation(saleValidator, saleModel)
 
-  const cashReady = paymentType !== 'cash' || cashReceived === '' || hasDiscount || cash.isEnough
-
-  const canCharge =
-    !cart.isEmpty && !!setup.session && !!paymentMethodId && customerReady && cashReady && submit.status !== 'submitting'
+  const canCharge = validation.isValid && submit.status !== 'submitting'
 
   const confirmSale = async () => {
     if (submit.status === 'submitting') return // evita doble clic (RN-08)
+    if (!validation.validateAll()) return // con errores no se envía nada a la API
     setSubmit({ status: 'submitting', result: null, error: null })
     try {
       const result = await checkout.confirm({
@@ -141,24 +221,51 @@ export function useSaleViewModel() {
     }
   }
 
-  const newSale = () => {
+  const resetForm = () => {
     checkout.reset()
     setCart(Cart.empty())
+    setQuantityDrafts({})
+    setCartError(null)
     setDiscountCode('NINGUNO')
     setCashReceived('')
     setCustomer(emptyCustomer)
     setSubmit({ status: 'idle', result: null, error: null })
-    runSearch(search)
+    validation.reset()
+  }
+
+  const newSale = () => {
+    resetForm()
+    runSearch(search, categoryId)
+  }
+
+  // Limpiar la venta en curso también pide confirmación.
+  const requestClear = () => setClearOpen(true)
+  const cancelClear = () => setClearOpen(false)
+  const confirmClear = () => {
+    resetForm()
+    setClearOpen(false)
   }
 
   return {
     setup, reloadSetup,
-    catalog, search, setSearch, retrySearch: () => runSearch(search),
-    cart, cartError, addProduct, removeProduct, changeQuantity,
+    catalog, search, setSearch, retrySearch: () => runSearch(search, categoryId),
+    categories, categoryId, setCategoryId,
+    cart, cartError, addProduct, changeQuantity, typeQuantity, quantityDrafts,
+    pendingRemoval, requestRemove, cancelRemove, confirmRemove,
+    clearOpen, requestClear, cancelClear, confirmClear,
     paymentMethodId, setPaymentMethodId,
     discountCode, setDiscountCode,
-    paymentType, cashReceived, setCashReceived, cash, hasDiscount,
-    customer, setCustomerMode: (mode) => updateCustomer({ mode }), updateCustomer, searchCustomer, customerError,
+    paymentType, cashReceived, cash, hasDiscount,
+    setCashReceived: (value) => {
+      validation.touch('cashReceived')
+      setCashReceived(value)
+    },
+    customer, setCustomerMode: (mode) => updateCustomer({ mode }), searchCustomer, customerError,
+    updateCustomer: (changes) => {
+      for (const key of Object.keys(changes)) validation.touch(`customer.${key}`)
+      updateCustomer(changes)
+    },
+    validation,
     canCharge,
     submit, confirmSale, newSale,
     pendingKey: checkout.pendingKey,
