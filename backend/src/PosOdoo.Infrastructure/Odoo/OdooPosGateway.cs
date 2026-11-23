@@ -14,7 +14,7 @@ namespace PosOdoo.Infrastructure.Odoo;
 public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> options) : IPosErpGateway
 {
     static readonly string[] ProductFields =
-        ["id", "name", "default_code", "barcode", "lst_price", "taxes_id", "available_in_pos", "sale_ok", "qty_available"];
+        ["id", "name", "default_code", "barcode", "lst_price", "taxes_id", "available_in_pos", "sale_ok", "qty_available", "is_storable"];
 
     static readonly string[] OrderFields =
         ["id", "name", "pos_reference", "uuid", "state", "date_order", "amount_tax", "amount_total", "amount_paid",
@@ -91,7 +91,8 @@ public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> option
                 taxIds.Sum(id => taxRates.GetValueOrDefault(id)),
                 r.GetBool("available_in_pos"),
                 r.GetBool("sale_ok"),
-                r.GetNullableDecimal("qty_available"));
+                r.GetNullableDecimal("qty_available"),
+                r.GetBool("is_storable"));
         }).ToList();
     }
 

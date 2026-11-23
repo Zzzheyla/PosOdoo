@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using PosOdoo.Application.Discounts;
 using PosOdoo.Application.Idempotency;
 
@@ -122,6 +122,7 @@ internal class RegisterSaleInteractor(
             .ToDictionary(p => p.Id);
 
         List<ValidationError> errors = [];
+        Dictionary<int, decimal> requested = [];
         var sale = new SaleAggregate(key);
         sale.AssignCashier(currentUser.UserId);
 
@@ -139,6 +140,16 @@ internal class RegisterSaleInteractor(
             {
                 errors.Add(new($"Lines[{i}].UnitPrice",
                     $"El precio de \"{product.Name}\" cambió a ${product.UnitPrice:N2}. Actualice el carrito."));
+                continue;
+            }
+
+            // Stock: no se vende más de lo que hay en Odoo (suma las líneas repetidas del mismo producto).
+            requested[product.Id] = requested.GetValueOrDefault(product.Id) + line.Quantity;
+            if (product.SellableStock is decimal stock && requested[product.Id] > stock)
+            {
+                errors.Add(new($"Lines[{i}].Quantity", stock <= 0
+                    ? $"\"{product.Name}\" no tiene stock disponible."
+                    : $"Stock insuficiente de \"{product.Name}\": hay {stock:N0} unidad(es) y se piden {requested[product.Id]}."));
                 continue;
             }
 

@@ -1,4 +1,4 @@
-using PosOdoo.Application.Security;
+﻿using PosOdoo.Application.Security;
 using PosOdoo.Application.UseCases.FindCustomer;
 using PosOdoo.Application.UseCases.GetActiveSession;
 using PosOdoo.Application.UseCases.GetCashiers;
@@ -25,7 +25,7 @@ internal class SearchProductsPresenter : ISearchProductsOutputPort
         Products = products.Select(p => new ProductDto(
             p.Id, p.Name, p.Code, p.Barcode, p.UnitPrice, p.TaxRatePercent,
             Money.Round(p.UnitPrice * (1 + p.TaxRatePercent / 100m)),
-            p.QuantityAvailable)).ToList();
+            p.QuantityAvailable, p.TracksStock)).ToList();
         return Task.CompletedTask;
     }
 }

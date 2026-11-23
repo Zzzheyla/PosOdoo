@@ -1,4 +1,4 @@
-using PosOdoo.Application.Dtos;
+﻿using PosOdoo.Application.Dtos;
 using PosOdoo.Application.Exceptions;
 using PosOdoo.Application.Gateways;
 using PosOdoo.UnitTests.Fakes;
@@ -44,6 +44,52 @@ public class RegisterSaleTests
 
         Assert.Contains(ex.Errors, e => e.PropertyName == "Lines[0].Quantity");
         Assert.Equal(0, Fx.Gateway.RegisterCalls);
+    }
+
+    [Fact]
+    public async Task Stock_rechaza_vender_mas_unidades_de_las_que_hay_en_Odoo()
+    {
+        Fx.Gateway.Products[0] = TestData.Cuaderno with { TracksStock = true, QuantityAvailable = 5m };
+        var dto = new RegisterSaleDto([new RegisterSaleLineDto(3, 6)], PaymentMethodId: 1, CashReceived: 100m);
+
+        var ex = await Assert.ThrowsAsync<ValidationException>(() => Fx.CreateInteractor().Handle(dto, TestData.NewKey()));
+
+        Assert.Contains(ex.Errors, e => e.PropertyName == "Lines[0].Quantity" && e.Message.Contains("hay 5 unidad"));
+        Assert.Equal(0, Fx.Gateway.RegisterCalls);
+    }
+
+    [Fact]
+    public async Task Stock_suma_las_lineas_repetidas_del_mismo_producto()
+    {
+        Fx.Gateway.Products[0] = TestData.Cuaderno with { TracksStock = true, QuantityAvailable = 5m };
+        var dto = new RegisterSaleDto([new RegisterSaleLineDto(3, 3), new RegisterSaleLineDto(3, 3)], PaymentMethodId: 1, CashReceived: 100m);
+
+        var ex = await Assert.ThrowsAsync<ValidationException>(() => Fx.CreateInteractor().Handle(dto, TestData.NewKey()));
+
+        Assert.Contains(ex.Errors, e => e.PropertyName == "Lines[1].Quantity");
+        Assert.Equal(0, Fx.Gateway.RegisterCalls);
+    }
+
+    [Fact]
+    public async Task Stock_agotado_no_se_puede_vender()
+    {
+        Fx.Gateway.Products[0] = TestData.Cuaderno with { TracksStock = true, QuantityAvailable = 0m };
+        var dto = new RegisterSaleDto([new RegisterSaleLineDto(3, 1)], PaymentMethodId: 1, CashReceived: 100m);
+
+        var ex = await Assert.ThrowsAsync<ValidationException>(() => Fx.CreateInteractor().Handle(dto, TestData.NewKey()));
+
+        Assert.Contains(ex.Errors, e => e.Message.Contains("no tiene stock disponible"));
+    }
+
+    [Fact]
+    public async Task Stock_permite_vender_hasta_el_ultimo_y_no_limita_productos_sin_inventario()
+    {
+        Fx.Gateway.Products[0] = TestData.Cuaderno with { TracksStock = true, QuantityAvailable = 5m };
+        await Fx.CreateInteractor().Handle(
+            new RegisterSaleDto([new RegisterSaleLineDto(3, 5), new RegisterSaleLineDto(4, 50)], PaymentMethodId: 1, CashReceived: 1000m),
+            TestData.NewKey());
+
+        Assert.Equal(1, Fx.Gateway.RegisterCalls);
     }
 
     [Fact]
