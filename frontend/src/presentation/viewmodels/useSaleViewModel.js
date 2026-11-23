@@ -36,6 +36,7 @@ export function useSaleViewModel() {
   const [quantityDrafts, setQuantityDrafts] = useState({})
   const [pendingRemoval, setPendingRemoval] = useState(null)
   const [clearOpen, setClearOpen] = useState(false)
+  const [clearSearchOpen, setClearSearchOpen] = useState(false)
   const searchSeq = useRef(0)
   const lookupSeq = useRef(0)
 
@@ -76,6 +77,10 @@ export function useSaleViewModel() {
 
   const setSearchField = (field, value) => setSearchFields((s) => ({ ...s, [field]: value }))
   const clearSearch = () => { setSearchFields(emptySearch); setCategoryId(null) }
+  // Limpiar la búsqueda pide confirmación (no toca el carrito).
+  const requestClearSearch = () => setClearSearchOpen(true)
+  const cancelClearSearch = () => setClearSearchOpen(false)
+  const confirmClearSearch = () => { clearSearch(); setClearSearchOpen(false) }
   const hasSearch = Object.values(search).some(Boolean) || categoryId !== null
 
   // Las reglas del carrito viven en Cart (dominio). Si una regla falla, se muestra el mensaje.
@@ -303,7 +308,7 @@ export function useSaleViewModel() {
 
   return {
     setup, reloadSetup,
-    catalog, search, setSearchField, clearSearch, hasSearch, retrySearch: () => runSearch(search, categoryId),
+    catalog, search, setSearchField, clearSearch, hasSearch, clearSearchOpen, requestClearSearch, cancelClearSearch, confirmClearSearch, retrySearch: () => runSearch(search, categoryId),
     categories, categoryId, setCategoryId,
     cart, cartError, addProduct, changeQuantity, typeQuantity, quantityDrafts,
     pendingRemoval, requestRemove, cancelRemove, confirmRemove,

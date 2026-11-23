@@ -50,6 +50,8 @@ export const ConfirmMessages = Object.freeze({
   ClearTitle: 'Limpiar la venta',
   ClearMessage: 'Se quitarán todos los productos, el cliente y el efectivo ingresado. ¿Desea continuar?',
   ClearButton: 'Limpiar',
+  ClearSearchTitle: 'Limpiar la búsqueda',
+  ClearSearchMessage: 'Se borrarán los textos escritos y la categoría elegida. El carrito no se modifica. ¿Desea continuar?',
   CancelButton: 'Cancelar',
 })
 

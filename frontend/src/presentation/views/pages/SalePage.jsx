@@ -15,7 +15,7 @@ export default function SalePage() {
       <SessionBanner setup={vm.setup} onRetry={vm.reloadSetup} />
       <div className="row g-3">
         <div className="col-lg-7">
-          <ProductCatalog catalog={vm.catalog} search={vm.search} onSearchField={vm.setSearchField} hasSearch={vm.hasSearch} onClearSearch={vm.clearSearch} onAdd={vm.addProduct}
+          <ProductCatalog catalog={vm.catalog} search={vm.search} onSearchField={vm.setSearchField} hasSearch={vm.hasSearch} onClearSearch={vm.requestClearSearch} onAdd={vm.addProduct}
             cart={vm.cart} disabled={locked} onRetry={vm.retrySearch}
             categories={vm.categories} categoryId={vm.categoryId} onCategory={vm.setCategoryId} />
         </div>
@@ -28,6 +28,8 @@ export default function SalePage() {
       <ConfirmDialog show={!!vm.pendingRemoval} title={M.RemoveTitle}
         message={vm.pendingRemoval ? M.RemoveMessage(vm.pendingRemoval.product.name) : ''}
         confirmText={M.RemoveButton} onConfirm={vm.confirmRemove} onCancel={vm.cancelRemove} />
+      <ConfirmDialog show={vm.clearSearchOpen} title={M.ClearSearchTitle} message={M.ClearSearchMessage}
+        confirmText={M.ClearButton} onConfirm={vm.confirmClearSearch} onCancel={vm.cancelClearSearch} />
       <ConfirmDialog show={vm.clearOpen} title={M.ClearTitle} message={M.ClearMessage}
         confirmText={M.ClearButton} onConfirm={vm.confirmClear} onCancel={vm.cancelClear} />
     </>
