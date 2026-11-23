@@ -12,3 +12,5 @@ public record ProductDto(
     bool TracksStock = false);
 
 public record ProductCategoryDto(int Id, string Name);
+
+public record ProductStockDto(int Id, bool TracksStock, decimal? QuantityAvailable);

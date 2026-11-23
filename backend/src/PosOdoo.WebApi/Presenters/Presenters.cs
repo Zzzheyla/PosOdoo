@@ -4,6 +4,7 @@ using PosOdoo.Application.UseCases.GetActiveSession;
 using PosOdoo.Application.UseCases.GetCashiers;
 using PosOdoo.Application.UseCases.GetDiscountPolicies;
 using PosOdoo.Application.UseCases.GetProductCategories;
+using PosOdoo.Application.UseCases.GetProductStock;
 using PosOdoo.Application.UseCases.GetSalePdf;
 using PosOdoo.Application.UseCases.GetSaleDetail;
 using PosOdoo.Application.UseCases.Login;
@@ -26,6 +27,17 @@ internal class SearchProductsPresenter : ISearchProductsOutputPort
             p.Id, p.Name, p.Code, p.Barcode, p.UnitPrice, p.TaxRatePercent,
             Money.Round(p.UnitPrice * (1 + p.TaxRatePercent / 100m)),
             p.QuantityAvailable, p.TracksStock)).ToList();
+        return Task.CompletedTask;
+    }
+}
+
+internal class GetProductStockPresenter : IGetProductStockOutputPort
+{
+    public IReadOnlyList<ProductStockDto> Stock { get; private set; } = [];
+
+    public Task Handle(IEnumerable<ProductStock> stock)
+    {
+        Stock = stock.Select(s => new ProductStockDto(s.Id, s.TracksStock, s.TracksStock ? s.QuantityAvailable : null)).ToList();
         return Task.CompletedTask;
     }
 }
@@ -161,6 +173,8 @@ internal static class PresentersDependencyContainer
     {
         services.AddScoped<SearchProductsPresenter>();
         services.AddScoped<ISearchProductsOutputPort>(sp => sp.GetRequiredService<SearchProductsPresenter>());
+        services.AddScoped<GetProductStockPresenter>();
+        services.AddScoped<IGetProductStockOutputPort>(sp => sp.GetRequiredService<GetProductStockPresenter>());
         services.AddScoped<GetProductCategoriesPresenter>();
         services.AddScoped<IGetProductCategoriesOutputPort>(sp => sp.GetRequiredService<GetProductCategoriesPresenter>());
         services.AddScoped<GetActiveSessionPresenter>();

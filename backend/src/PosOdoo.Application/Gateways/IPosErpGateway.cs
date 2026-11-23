@@ -1,4 +1,4 @@
-namespace PosOdoo.Application.Gateways;
+﻿namespace PosOdoo.Application.Gateways;
 
 /// <summary>
 /// Puerto de salida hacia el ERP (patrón Gateway, Fowler). Application solo conoce este contrato;
@@ -9,6 +9,8 @@ public interface IPosErpGateway
 {
     Task<IReadOnlyList<CatalogProduct>> SearchProducts(ProductQuery query, int limit, CancellationToken ct = default);
     Task<IReadOnlyList<PosCategoryInfo>> GetPosCategories(CancellationToken ct = default);
+    /// <summary>Solo el inventario (liviano): se consulta cada pocos segundos para los productos a la vista.</summary>
+    Task<IReadOnlyList<ProductStock>> GetProductStock(IEnumerable<int> ids, CancellationToken ct = default);
     Task<IReadOnlyList<CatalogProduct>> GetProductsByIds(IEnumerable<int> ids, CancellationToken ct = default);
     Task<PosSessionInfo?> GetActiveSession(CancellationToken ct = default);
     Task<ErpSaleRecord?> FindSaleByKey(string idempotencyKey, CancellationToken ct = default);

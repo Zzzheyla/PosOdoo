@@ -68,6 +68,9 @@ public record SaleRegistration(SaleAggregate Sale, int SessionId, int PaymentMet
 
 /// <summary>Búsqueda en el catálogo: texto (nombre, código o código de barras) y categoría del POS, ambos opcionales.</summary>
 /// <summary>Filtros del catálogo: cada campo se busca por separado y se combinan con "Y".</summary>
+/// <summary>Stock de un producto según Odoo. TracksStock = false: no controla inventario (sin límite).</summary>
+public record ProductStock(int Id, bool TracksStock, decimal QuantityAvailable);
+
 public record ProductQuery(string? Name, string? Code, string? Barcode, int? CategoryId);
 
 /// <summary>Categoría del Punto de venta (pos.category): son los segmentos del filtro del catálogo.</summary>

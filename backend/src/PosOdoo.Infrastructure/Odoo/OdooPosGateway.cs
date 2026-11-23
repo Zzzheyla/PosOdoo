@@ -62,6 +62,18 @@ public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> option
         return rows.EnumerateArray().Select(r => new PosCategoryInfo(r.GetInt("id"), r.GetText("name") ?? "")).ToList();
     }
 
+    public async Task<IReadOnlyList<ProductStock>> GetProductStock(IEnumerable<int> ids, CancellationToken ct = default)
+    {
+        var rows = await client.Call("product.product", "read", new
+        {
+            ids = ids.ToArray(),
+            fields = new[] { "id", "qty_available", "is_storable" }
+        }, ct);
+        return rows.EnumerateArray()
+            .Select(r => new ProductStock(r.GetInt("id"), r.GetBool("is_storable"), r.GetNullableDecimal("qty_available") ?? 0m))
+            .ToList();
+    }
+
     public async Task<IReadOnlyList<CatalogProduct>> GetProductsByIds(IEnumerable<int> ids, CancellationToken ct = default)
     {
         // Sin filtrar por available_in_pos: así el caso de uso puede decir POR QUÉ no se vende (P04).
