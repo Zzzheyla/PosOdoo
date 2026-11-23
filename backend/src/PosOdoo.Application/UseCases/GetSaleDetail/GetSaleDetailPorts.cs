@@ -15,17 +15,6 @@ public interface IGetSaleDetailOutputPort
 internal class GetSaleDetailInteractor(IPosErpGateway gateway, ICurrentUser currentUser, IGetSaleDetailOutputPort outputPort)
     : IGetSaleDetailInputPort
 {
-    public async Task Handle(int id, CancellationToken ct = default)
-    {
-        if (id <= 0)
-            throw new ValidationException("id", "El identificador de la venta no es válido.");
-
-        var detail = await gateway.GetSaleDetail(id, ct)
-            ?? throw new NotFoundException($"No existe la venta con id {id} en Odoo.");
-
-        if (!currentUser.IsManager && detail.Header.CashierUserId != currentUser.UserId)
-            throw new ForbiddenException("Solo puede consultar las ventas que usted registró.");
-
-        await outputPort.Handle(detail);
-    }
+    public async Task Handle(int id, CancellationToken ct = default) =>
+        await outputPort.Handle(await SaleAccess.Load(gateway, currentUser, id, ct));
 }
