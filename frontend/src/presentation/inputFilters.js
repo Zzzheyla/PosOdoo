@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Filtros de entrada (como data-filter de NorthWind): quitan los caracteres no permitidos MIENTRAS se escribe,
  * así el usuario ni siquiera puede teclear un "-" en la cantidad o letras en una cédula.
  * El valor que queda igual se valida después con las reglas de src/validation.
@@ -11,6 +11,7 @@ const patterns = {
   name: /[^\p{L}0-9 .,&'-]/gu,
   search: /[^\p{L}0-9 .'/-]/gu,
   order: /[^\p{L}0-9 /-]/gu,
+  code: /[^A-Za-z0-9/_-]/g,
   qty: /[^0-9]/g,
 }
 

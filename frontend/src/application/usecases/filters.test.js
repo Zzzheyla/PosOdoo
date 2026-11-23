@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+﻿import { describe, expect, it, vi } from 'vitest'
 import { createSalesHistory, periodStart } from './salesHistory'
 import { createListCategories, createSearchProducts } from './searchProducts'
 
@@ -41,14 +41,14 @@ describe('Filtros segmentados del historial (sin React ni HTTP)', () => {
 describe('Catálogo: búsqueda mientras se escribe y filtro por categoría', () => {
   it('envía el texto recortado y la categoría seleccionada', async () => {
     const productsGateway = { search: vi.fn(async () => []) }
-    await createSearchProducts({ productsGateway })('  cuad ', 2)
-    expect(productsGateway.search).toHaveBeenCalledWith('cuad', 2)
+    await createSearchProducts({ productsGateway })({ name: '  cuad ', code: ' PROD-00 ', barcode: '779' }, 2)
+    expect(productsGateway.search).toHaveBeenCalledWith({ name: 'cuad', code: 'PROD-00', barcode: '779' }, 2)
   })
 
   it('sin texto ni categoría pide el catálogo completo', async () => {
     const productsGateway = { search: vi.fn(async () => []) }
-    await createSearchProducts({ productsGateway })('   ')
-    expect(productsGateway.search).toHaveBeenCalledWith(undefined, undefined)
+    await createSearchProducts({ productsGateway })({ name: '   ', code: '', barcode: undefined })
+    expect(productsGateway.search).toHaveBeenCalledWith({ name: undefined, code: undefined, barcode: undefined }, undefined)
   })
 
   it('las categorías vienen de Odoo a través de la API', async () => {

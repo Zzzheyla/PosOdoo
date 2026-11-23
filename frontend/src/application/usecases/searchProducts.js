@@ -1,12 +1,23 @@
-/** Con menos caracteres la API solo busca el código exacto (no hay índice útil para 1 o 2 letras). */
+/** Con menos caracteres el nombre y el código se buscan por prefijo (no hay índice útil para 1 o 2 letras). */
 export const MIN_PARTIAL_SEARCH = 3
-export const MAX_SEARCH_LENGTH = 60
+export const MAX_NAME_LENGTH = 60
+export const MAX_CODE_LENGTH = 30
+export const MAX_BARCODE_LENGTH = 20
 
-/** RF-01, RF-02 @param {{ productsGateway: import('../ports/ports').ProductsGateway }} deps */
+const clean = (value, max) => {
+  const text = (value ?? '').trim().slice(0, max)
+  return text.length > 0 ? text : undefined
+}
+
+/** RF-01, RF-02: un filtro por campo (nombre, código y código de barras) + categoría.
+ * @param {{ productsGateway: import('../ports/ports').ProductsGateway }} deps */
 export function createSearchProducts({ productsGateway }) {
-  return async function searchProducts(text, categoryId = null) {
-    const term = (text ?? '').trim().slice(0, MAX_SEARCH_LENGTH)
-    return productsGateway.search(term.length > 0 ? term : undefined, categoryId ?? undefined)
+  return async function searchProducts(fields = {}, categoryId = null) {
+    return productsGateway.search({
+      name: clean(fields.name, MAX_NAME_LENGTH),
+      code: clean(fields.code, MAX_CODE_LENGTH),
+      barcode: clean(fields.barcode, MAX_BARCODE_LENGTH),
+    }, categoryId ?? undefined)
   }
 }
 

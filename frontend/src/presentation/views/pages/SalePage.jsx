@@ -1,4 +1,4 @@
-import { ConfirmMessages as M } from '../../../resources/messages'
+﻿import { ConfirmMessages as M } from '../../../resources/messages'
 import { useSaleViewModel } from '../../viewmodels/useSaleViewModel'
 import CartPanel from '../components/CartPanel'
 import CheckoutPanel from '../components/CheckoutPanel'
@@ -15,7 +15,7 @@ export default function SalePage() {
       <SessionBanner setup={vm.setup} onRetry={vm.reloadSetup} />
       <div className="row g-3">
         <div className="col-lg-7">
-          <ProductCatalog catalog={vm.catalog} search={vm.search} onSearch={vm.setSearch} onAdd={vm.addProduct}
+          <ProductCatalog catalog={vm.catalog} search={vm.search} onSearchField={vm.setSearchField} hasSearch={vm.hasSearch} onClearSearch={vm.clearSearch} onAdd={vm.addProduct}
             cart={vm.cart} disabled={locked} onRetry={vm.retrySearch}
             categories={vm.categories} categoryId={vm.categoryId} onCategory={vm.setCategoryId} />
         </div>

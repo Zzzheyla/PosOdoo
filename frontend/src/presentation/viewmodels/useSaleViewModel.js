@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Cart } from '../../domain/Cart'
 import { IdentificationType, validateIdentification } from '../../domain/identification'
 import { cashPayment } from '../../domain/payment'
+import { sellableStock } from '../../domain/stock'
 import { useDependencies } from '../../ioc/DependencyContext'
 import { saleValidator } from '../../validation/validators/saleValidator'
 import { useModelValidation } from './useModelValidation'
+
+const emptySearch = { name: '', code: '', barcode: '' }
 
 /**
  * ViewModel de la pantalla de venta. Orquesta los casos de uso y expone estado listo para la vista.
@@ -16,7 +19,7 @@ export function useSaleViewModel() {
 
   const [setup, setSetup] = useState({ status: 'loading', session: null, discounts: [], error: null })
   const [catalog, setCatalog] = useState({ status: 'idle', products: [], error: null })
-  const [search, setSearch] = useState('')
+  const [search, setSearchFields] = useState(emptySearch)
   const [categoryId, setCategoryId] = useState(null)
   const [categories, setCategories] = useState([])
   const [cart, setCart] = useState(Cart.empty())
@@ -45,11 +48,11 @@ export function useSaleViewModel() {
     }
   }, [loadSaleSetup])
 
-  const runSearch = useCallback(async (text, category) => {
+  const runSearch = useCallback(async (fields, category) => {
     const seq = ++searchSeq.current
     setCatalog((c) => ({ ...c, status: 'loading', error: null }))
     try {
-      const products = await searchProducts(text, category)
+      const products = await searchProducts(fields, category)
       if (seq === searchSeq.current) setCatalog({ status: 'ready', products, error: null })
     } catch (error) {
       if (seq === searchSeq.current) setCatalog({ status: 'error', products: [], error })
@@ -64,9 +67,14 @@ export function useSaleViewModel() {
   // Búsqueda mientras se escribe (sin botón): espera 300 ms sin teclear para no llamar a la API en cada tecla.
   // Cambiar de categoría filtra al instante.
   useEffect(() => {
-    const id = setTimeout(() => runSearch(search, categoryId), search ? 300 : 0)
+    const typing = Object.values(search).some(Boolean)
+    const id = setTimeout(() => runSearch(search, categoryId), typing ? 300 : 0)
     return () => clearTimeout(id)
   }, [search, categoryId, runSearch])
+
+  const setSearchField = (field, value) => setSearchFields((s) => ({ ...s, [field]: value }))
+  const clearSearch = () => { setSearchFields(emptySearch); setCategoryId(null) }
+  const hasSearch = Object.values(search).some(Boolean) || categoryId !== null
 
   // Las reglas del carrito viven en Cart (dominio). Si una regla falla, se muestra el mensaje.
   const applyCart = (change) => {
@@ -183,6 +191,7 @@ export function useSaleViewModel() {
       name: l.product.name,
       quantity: quantityDrafts[l.product.id] ?? String(l.quantity),
       unitPrice: l.product.unitPrice,
+      stock: sellableStock(l.product),
     })),
     paymentMethodId,
     paymentType,
@@ -248,7 +257,7 @@ export function useSaleViewModel() {
 
   return {
     setup, reloadSetup,
-    catalog, search, setSearch, retrySearch: () => runSearch(search, categoryId),
+    catalog, search, setSearchField, clearSearch, hasSearch, retrySearch: () => runSearch(search, categoryId),
     categories, categoryId, setCategoryId,
     cart, cartError, addProduct, changeQuantity, typeQuantity, quantityDrafts,
     pendingRemoval, requestRemove, cancelRemove, confirmRemove,
