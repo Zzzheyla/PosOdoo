@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+﻿import { describe, expect, it } from 'vitest'
 import { applyFilter } from './inputFilters'
 
 describe('Filtros de entrada de los buscadores', () => {
@@ -12,10 +12,19 @@ describe('Filtros de entrada de los buscadores', () => {
     expect(applyFilter('letters', 'Ana-López_9', 60)).toBe('AnaLópez')
   })
 
-  it('Catálogo: el código admite letras, números y / _ -, y el código de barras solo números', () => {
-    expect(applyFilter('code', 'PROD 001*#', 30)).toBe('PROD001')
-    expect(applyFilter('code', 'CM-001/a_b', 30)).toBe('CM-001/a_b')
-    expect(applyFilter('digits', '7790-999abc', 20)).toBe('7790999')
+  it('Catálogo: código y código de barras admiten letras, números y / _ -; el código se corta a 10 caracteres', () => {
+    expect(applyFilter('code', 'PROD 001*#', 10)).toBe('PROD001')
+    expect(applyFilter('code', 'CM-001/a_b', 20)).toBe('CM-001/a_b')
+    expect(applyFilter('code', 'CM-00000250000', 10)).toBe('CM-0000025')
+    expect(applyFilter('code', '779-AB 99*', 20)).toBe('779-AB99')
+  })
+
+  it('Catálogo: el nombre admite solo letras, números y espacios', () => {
+    expect(applyFilter('productName', "Cuaderno Pelikan #25 ($'./-)", 60)).toBe('Cuaderno Pelikan 25 ')
+  })
+
+  it('Historial: la identificación admite letras y números (cédula, RUC, pasaporte, PCM0000001)', () => {
+    expect(applyFilter('alphanumeric', 'pcm-0000001 *', 20)).toBe('PCM0000001')
   })
 
   it('recorta al máximo de caracteres del campo', () => {

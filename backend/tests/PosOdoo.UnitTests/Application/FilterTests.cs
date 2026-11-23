@@ -68,11 +68,11 @@ public class FilterTests
 
         await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(null, null, null, categoryId: 0));
         await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(new string('a', 61), null, null));
-        await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(null, new string('A', 31), null));
+        await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(null, new string('A', 11), null));
         await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(null, null, new string('1', 21)));
         await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle("<script>", null, null));
         await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(null, "PROD 01", null));
-        await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(null, null, "77A9"));
+        await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(null, null, "77 9"));
     }
 
     [Fact]
@@ -123,8 +123,8 @@ public class FilterTests
     [InlineData("CM/001", null, null, "number")]       // el N.º de orden solo admite números
     [InlineData(null, "Cliente 12", null, "customer")] // el cliente solo admite letras (sin números)
     [InlineData(null, "Ana-López", null, "customer")]  // ni caracteres especiales
-    [InlineData(null, null, "PCM0999", "identification")] // la identificación solo admite números
-    public async Task Historial_numero_e_identificacion_solo_numeros_y_cliente_solo_letras(string? number, string? customer, string? identification, string campo)
+    [InlineData(null, null, "17-100", "identification")] // la identificación admite letras y números (no símbolos)
+    public async Task Historial_numero_solo_numeros_cliente_solo_letras_e_identificacion_sin_simbolos(string? number, string? customer, string? identification, string campo)
     {
         var interactor = new SearchSalesInteractor(new FakePosErpGateway(), FakeCurrentUser.Manager(), new SalesOutput());
 
