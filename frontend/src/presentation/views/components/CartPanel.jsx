@@ -1,6 +1,7 @@
-import { formatMoney } from '../../../domain/money'
+﻿import { formatMoney } from '../../../domain/money'
 import ErrorAlert from './ErrorAlert'
 import FieldError from './FieldError'
+import { sellableStock } from '../../../domain/stock'
 import QuantityControl from './QuantityControl'
 
 /**
@@ -50,10 +51,13 @@ export default function CartPanel({ vm, disabled }) {
                       <td className="text-start ps-3">
                         <div className="fw-semibold">{line.product.name}</div>
                         <div className="small text-secondary">{formatMoney(line.product.unitPrice)} c/u · IVA {line.product.taxRatePercent}%</div>
+                        {sellableStock(line.product) !== null && (
+                          <div className="small text-secondary">Stock disponible: {sellableStock(line.product)}</div>
+                        )}
                       </td>
                       <td className="text-end">
                         <QuantityControl text={quantityDrafts[id] ?? String(line.quantity)} label={line.product.name}
-                          disabled={disabled} invalid={errors.length > 0} describedBy={errorId}
+                          disabled={disabled} invalid={errors.length > 0} describedBy={errorId} max={sellableStock(line.product)}
                           onType={(text) => vm.typeQuantity(id, text)} onStep={(q) => vm.changeQuantity(id, q)} />
                         <FieldError id={errorId} messages={errors} />
                       </td>

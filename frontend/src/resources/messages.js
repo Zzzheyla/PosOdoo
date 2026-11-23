@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Todos los textos de validación del POS en un solo lugar (como los .resx de NorthWind).
  * Las vistas y los validadores usan estas constantes; nunca escriben el mensaje a mano.
  */
@@ -32,6 +32,8 @@ export const SaleMessages = Object.freeze({
   QuantityInteger: 'La cantidad debe ser un número entero.',
   QuantityGreaterThanZero: 'La cantidad debe ser mayor que cero.',
   QuantityMax: `La cantidad máxima por línea es ${n(Limits.quantityMax)}.`,
+  StockOut: 'Este producto está agotado: no hay unidades disponibles.',
+  StockExceeded: (stock) => `Stock insuficiente: solo hay ${stock} unidad${stock === 1 ? '' : 'es'} disponible${stock === 1 ? '' : 's'}.`,
   PriceNegative: 'El precio no puede ser negativo.',
   PaymentRequired: 'Seleccione el método de pago.',
   CashInvalid: 'Ingrese el efectivo con punto decimal y hasta 2 decimales, por ejemplo 20.50.',

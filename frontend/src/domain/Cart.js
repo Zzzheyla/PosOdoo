@@ -1,4 +1,5 @@
-import { roundMoney } from './money'
+﻿import { roundMoney } from './money'
+import { sellableStock } from './stock'
 
 export class CartRuleError extends Error {
   constructor(message) {
@@ -35,6 +36,12 @@ export class Cart {
   /** RF-03: agrega un producto; si ya existe, suma la cantidad. */
   add(product, quantity = 1) {
     assertQuantity(quantity)
+    const stock = sellableStock(product)
+    const inCart = this.lines.find((l) => l.product.id === product.id)?.quantity ?? 0
+    if (stock !== null && inCart + quantity > stock)
+      throw new CartRuleError(stock <= 0
+        ? `"${product.name}" está agotado.`
+        : `No hay más stock de "${product.name}": solo hay ${stock} unidad${stock === 1 ? '' : 'es'} disponible${stock === 1 ? '' : 's'}.`)
     const exists = this.lines.some((l) => l.product.id === product.id)
     const lines = exists
       ? this.lines.map((l) => (l.product.id === product.id ? { ...l, quantity: l.quantity + quantity } : l))
