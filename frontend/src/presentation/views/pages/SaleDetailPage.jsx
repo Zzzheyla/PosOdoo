@@ -1,18 +1,28 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { PdfMessages } from '../../../resources/messages'
 import { formatMoney } from '../../../domain/money'
 import { ORDER_STATE_BADGES, ORDER_STATE_LABELS, formatDate } from '../../resources/stateLabels'
 import { useSaleDetail } from '../../viewmodels/useSalesHistory'
 import ErrorAlert from '../components/ErrorAlert'
+import SalePdfDialog from '../components/SalePdfDialog'
 
 export default function SaleDetailPage() {
   const { id } = useParams()
   const { status, data, error } = useSaleDetail(Number(id))
+  const [pdfSale, setPdfSale] = useState(null)
 
   return (
     <section className="card shadow-sm">
       <div className="card-header bg-white d-flex justify-content-between align-items-center">
         <h1 className="h6 mb-0"><i className="bi bi-receipt me-2" />Detalle de venta</h1>
-        <Link to="/sales" className="btn btn-sm btn-outline-secondary"><i className="bi bi-arrow-left me-1" />Historial</Link>
+        <div className="d-flex gap-2">
+          <button type="button" className="btn btn-sm btn-outline-primary" disabled={status !== 'ready'}
+            onClick={() => setPdfSale({ id: data.header.id, name: data.header.name })}>
+            <i className="bi bi-file-earmark-pdf me-1" />{PdfMessages.Open} / {PdfMessages.Print}
+          </button>
+          <Link to="/sales" className="btn btn-sm btn-outline-secondary"><i className="bi bi-arrow-left me-1" />Historial</Link>
+        </div>
       </div>
       <div className="card-body">
         <ErrorAlert error={error} />
@@ -40,13 +50,13 @@ export default function SaleDetailPage() {
             </div>
             <div className="table-responsive">
               <table className="table align-middle">
-                <thead>
-                  <tr><th>Producto</th><th className="text-end">Cant.</th><th className="text-end">Precio</th><th className="text-end">Desc.</th><th className="text-end">Subtotal</th><th className="text-end">Total</th></tr>
+                <thead className="table-light">
+                  <tr><th className="text-start">Producto</th><th className="text-end">Cant.</th><th className="text-end">Precio</th><th className="text-end">Desc.</th><th className="text-end">Subtotal</th><th className="text-end">Total</th></tr>
                 </thead>
                 <tbody>
                   {data.lines.map((l, i) => (
                     <tr key={i}>
-                      <td>{l.productName}</td>
+                      <td className="text-start">{l.productName}</td>
                       <td className="text-end">{l.quantity}</td>
                       <td className="text-end">{formatMoney(l.unitPrice)}</td>
                       <td className="text-end">{l.discountPercent ? `${l.discountPercent}%` : '—'}</td>
@@ -59,17 +69,19 @@ export default function SaleDetailPage() {
             </div>
             <div className="row justify-content-end">
               <div className="col-sm-6 col-md-4">
-                <dl className="totals">
-                  <dt>Subtotal</dt><dd>{formatMoney(data.header.total - data.header.tax)}</dd>
-                  <dt>IVA</dt><dd>{formatMoney(data.header.tax)}</dd>
-                  <dt className="fs-5">Total</dt><dd className="fs-5 fw-bold">{formatMoney(data.header.total)}</dd>
-                </dl>
+                <table className="table table-sm table-borderless mb-0">
+                  <tbody>
+                    <tr><td className="text-start">Subtotal</td><td className="text-end">{formatMoney(data.header.total - data.header.tax)}</td></tr>
+                    <tr><td className="text-start">IVA</td><td className="text-end">{formatMoney(data.header.tax)}</td></tr>
+                    <tr className="fs-5 fw-bold border-top"><td className="text-start">Total</td><td className="text-end">{formatMoney(data.header.total)}</td></tr>
+                  </tbody>
+                </table>
                 <h2 className="h6 mt-3">Pagos</h2>
                 <ul className="list-unstyled small mb-0">
                   {data.payments.map((p, i) => (
                     <li key={i} className="d-flex justify-content-between">
-                      <span>{p.isChange ? 'Cambio entregado' : `${p.paymentMethod} (recibido)`}</span>
-                      <span>{formatMoney(p.amount)}</span>
+                      <span className="text-start">{p.isChange ? 'Cambio entregado' : `${p.paymentMethod} (recibido)`}</span>
+                      <span className="text-end">{formatMoney(Math.abs(p.amount))}</span>
                     </li>
                   ))}
                 </ul>
@@ -78,6 +90,7 @@ export default function SaleDetailPage() {
           </>
         )}
       </div>
+      <SalePdfDialog sale={pdfSale} onClose={() => setPdfSale(null)} />
     </section>
   )
 }
