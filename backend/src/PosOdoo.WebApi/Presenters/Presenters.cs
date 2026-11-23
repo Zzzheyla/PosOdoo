@@ -3,6 +3,8 @@ using PosOdoo.Application.UseCases.FindCustomer;
 using PosOdoo.Application.UseCases.GetActiveSession;
 using PosOdoo.Application.UseCases.GetCashiers;
 using PosOdoo.Application.UseCases.GetDiscountPolicies;
+using PosOdoo.Application.UseCases.GetProductCategories;
+using PosOdoo.Application.UseCases.GetSalePdf;
 using PosOdoo.Application.UseCases.GetSaleDetail;
 using PosOdoo.Application.UseCases.Login;
 using PosOdoo.Application.UseCases.RegisterSale;
@@ -24,6 +26,17 @@ internal class SearchProductsPresenter : ISearchProductsOutputPort
             p.Id, p.Name, p.Code, p.Barcode, p.UnitPrice, p.TaxRatePercent,
             Money.Round(p.UnitPrice * (1 + p.TaxRatePercent / 100m)),
             p.QuantityAvailable)).ToList();
+        return Task.CompletedTask;
+    }
+}
+
+internal class GetProductCategoriesPresenter : IGetProductCategoriesOutputPort
+{
+    public IReadOnlyList<ProductCategoryDto> Categories { get; private set; } = [];
+
+    public Task Handle(IEnumerable<PosCategoryInfo> categories)
+    {
+        Categories = categories.Select(c => new ProductCategoryDto(c.Id, c.Name)).ToList();
         return Task.CompletedTask;
     }
 }
@@ -67,9 +80,9 @@ internal class SearchSalesPresenter : ISearchSalesOutputPort
 {
     public PagedResultDto<SaleSummaryDto>? Result { get; private set; }
 
-    public Task Handle(IReadOnlyList<ErpSaleRecord> sales, int page, int pageSize, int totalCount)
+    public Task Handle(IReadOnlyList<ErpSaleRecord> sales, int page, int pageSize, int totalCount, bool totalIsCapped = false)
     {
-        Result = new PagedResultDto<SaleSummaryDto>(sales.Select(ToSummary).ToList(), page, pageSize, totalCount);
+        Result = new PagedResultDto<SaleSummaryDto>(sales.Select(ToSummary).ToList(), page, pageSize, totalCount, totalIsCapped);
         return Task.CompletedTask;
     }
 
@@ -90,6 +103,19 @@ internal class GetSaleDetailPresenter : IGetSaleDetailOutputPort
             detail.Lines.Select(l => new SaleDetailLineDto(l.ProductId, l.ProductName, l.Quantity,
                 l.UnitPrice, l.DiscountPercent, l.Subtotal, l.Total)).ToList(),
             detail.Payments.Select(p => new SalePaymentDto(p.PaymentMethod, p.Amount, p.IsChange)).ToList());
+        return Task.CompletedTask;
+    }
+}
+
+internal class GetSalePdfPresenter : IGetSalePdfOutputPort
+{
+    public SalePdfDto? Pdf { get; private set; }
+
+    public Task Handle(ErpSaleDetail sale, byte[] content)
+    {
+        // Nombre de archivo seguro: "venta-Shop-000012.pdf"
+        string name = new(sale.Header.Name.Select(c => char.IsLetterOrDigit(c) ? c : '-').ToArray());
+        Pdf = new SalePdfDto($"venta-{name.Trim('-')}.pdf", content);
         return Task.CompletedTask;
     }
 }
@@ -135,6 +161,8 @@ internal static class PresentersDependencyContainer
     {
         services.AddScoped<SearchProductsPresenter>();
         services.AddScoped<ISearchProductsOutputPort>(sp => sp.GetRequiredService<SearchProductsPresenter>());
+        services.AddScoped<GetProductCategoriesPresenter>();
+        services.AddScoped<IGetProductCategoriesOutputPort>(sp => sp.GetRequiredService<GetProductCategoriesPresenter>());
         services.AddScoped<GetActiveSessionPresenter>();
         services.AddScoped<IGetActiveSessionOutputPort>(sp => sp.GetRequiredService<GetActiveSessionPresenter>());
         services.AddScoped<GetDiscountPoliciesPresenter>();
@@ -143,6 +171,8 @@ internal static class PresentersDependencyContainer
         services.AddScoped<IRegisterSaleOutputPort>(sp => sp.GetRequiredService<RegisterSalePresenter>());
         services.AddScoped<SearchSalesPresenter>();
         services.AddScoped<ISearchSalesOutputPort>(sp => sp.GetRequiredService<SearchSalesPresenter>());
+        services.AddScoped<GetSalePdfPresenter>();
+        services.AddScoped<IGetSalePdfOutputPort>(sp => sp.GetRequiredService<GetSalePdfPresenter>());
         services.AddScoped<GetSaleDetailPresenter>();
         services.AddScoped<IGetSaleDetailOutputPort>(sp => sp.GetRequiredService<GetSaleDetailPresenter>());
         services.AddScoped<LoginPresenter>();
