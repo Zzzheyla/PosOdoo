@@ -1,6 +1,14 @@
 services:
   db:
     image: postgres:16
+    # Memoria para que las consultas sobre 1 millón de registros respondan en menos de 1 segundo:
+    # más caché (shared_buffers), ordenamientos en memoria (work_mem) y costos para disco SSD.
+    # pg_prewarm guarda qué tablas estaban en memoria y las vuelve a cargar al encender el contenedor,
+    # así la primera búsqueda después de abrir Docker tampoco tarda más de 1 segundo.
+    command: >
+      postgres -c shared_buffers=1GB -c work_mem=32MB -c effective_cache_size=2GB
+      -c random_page_cost=1.1 -c max_wal_size=2GB -c shared_preload_libraries=pg_prewarm
+    shm_size: 256mb
     environment:
       POSTGRES_DB: postgres
       POSTGRES_USER: odoo

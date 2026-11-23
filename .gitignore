@@ -15,6 +15,10 @@ TestResults/
 node_modules/
 dist/
 
+# Versión publicada (scripts/publicar.ps1)
+publicado/
+backend/src/PosOdoo.WebApi/wwwroot/
+
 # Sistema / editores
 .vscode/
 Thumbs.db

@@ -9,3 +9,5 @@ public record ProductDto(
     decimal TaxRatePercent,
     decimal UnitPriceWithTax,
     decimal? QuantityAvailable);
+
+public record ProductCategoryDto(int Id, string Name);

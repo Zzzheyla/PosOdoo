@@ -3,7 +3,7 @@ import { createCheckout } from '../application/usecases/checkoutSale'
 import { createFindCustomer } from '../application/usecases/customers'
 import { createLoadSaleSetup } from '../application/usecases/loadSaleSetup'
 import { createSalesHistory } from '../application/usecases/salesHistory'
-import { createSearchProducts } from '../application/usecases/searchProducts'
+import { createListCategories, createSearchProducts } from '../application/usecases/searchProducts'
 import { createAuthGateway } from '../infrastructure/gateways/authGateway'
 import { createCustomersGateway } from '../infrastructure/gateways/customersGateway'
 import { createPosGateway } from '../infrastructure/gateways/posGateway'
@@ -19,9 +19,9 @@ export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\
 const http = createHttpClient({
   baseUrl: API_BASE_URL,
   tokenStorage,
-  onUnauthorized: () => {
+  onUnauthorized: (reason) => {
     tokenStorage.clear()
-    window.dispatchEvent(new Event('posodoo:unauthorized'))
+    window.dispatchEvent(new CustomEvent('posodoo:unauthorized', { detail: reason }))
   },
 })
 
@@ -35,6 +35,7 @@ const usersGateway = createUsersGateway(http)
 export const container = Object.freeze({
   auth: createAuthentication({ authGateway }),
   searchProducts: createSearchProducts({ productsGateway }),
+  listCategories: createListCategories({ productsGateway }),
   loadSaleSetup: createLoadSaleSetup({ posGateway }),
   salesHistory: createSalesHistory({ salesGateway, usersGateway }),
   findCustomer: createFindCustomer({ customersGateway }),

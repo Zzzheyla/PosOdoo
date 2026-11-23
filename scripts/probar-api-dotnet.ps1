@@ -53,7 +53,8 @@ if (-not $tc.accessToken -or -not $ta.accessToken) { Write-Host "No se pudo inic
 
 # Productos y métodos de pago reales de esta instancia de Odoo (los ids cambian de una computadora a otra)
 $h = @{ Authorization = "Bearer $($tc.accessToken)" }
-$prods = @((Invoke-RestMethod "$Api/api/products" -Headers $h) | Where-Object { $_.unitPrice -gt 0 } | Sort-Object id | Select-Object -First 2)
+# Los productos del instalador (PROD-001, PROD-002): así no depende del orden del catálogo ni de la carga masiva.
+$prods = @((Invoke-RestMethod "$Api/api/products?search=PROD-00" -Headers $h) | Where-Object { $_.unitPrice -gt 0 } | Sort-Object code | Select-Object -First 2)
 $sesion = Invoke-RestMethod "$Api/api/pos/sessions/active" -Headers $h
 $efectivo = ($sesion.paymentMethods | Where-Object { $_.type -eq "cash" } | Select-Object -First 1).id
 $tarjeta = ($sesion.paymentMethods | Where-Object { $_.type -ne "cash" } | Select-Object -First 1).id

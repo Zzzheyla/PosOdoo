@@ -4,6 +4,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using PosOdoo.Application.Discounts;
 using PosOdoo.Infrastructure.Odoo;
+using PosOdoo.Infrastructure.Pdf;
 using PosOdoo.WebApi.Controllers;
 using PosOdoo.WebApi.ExceptionHandlers;
 using PosOdoo.WebApi.Presenters;
@@ -18,6 +19,9 @@ internal static class Startup
     public static WebApplication CreateWebApplication(this WebApplicationBuilder builder)
     {
         var config = builder.Configuration;
+        // Publicado (Production) también lee los secretos guardados con "dotnet user-secrets" en esta computadora.
+        if (!builder.Environment.IsDevelopment())
+            config.AddUserSecrets(typeof(Startup).Assembly, optional: true);
 
         builder.Services
             .AddApplicationServices(o => config.GetSection(DiscountOptions.SectionKey).Bind(o))
@@ -25,6 +29,10 @@ internal static class Startup
             .AddPresenters()
             .AddExceptionHandlers()
             .AddSecurityServices(o => config.GetSection(AuthOptions.SectionKey).Bind(o));
+        builder.Services.Configure<DocumentOptions>(config.GetSection(DocumentOptions.SectionKey));
+        // Errores de formato en la URL o en el cuerpo (por ejemplo, page=abc) también llegan al manejador
+        // de excepciones, que responde en español, en Development y en Production.
+        builder.Services.Configure<RouteHandlerOptions>(o => o.ThrowOnBadRequest = true);
 
         var auth = config.GetSection(AuthOptions.SectionKey).Get<AuthOptions>() ?? new AuthOptions();
         builder.Services
@@ -90,11 +98,37 @@ internal static class Startup
             app.UseSwaggerUI();
         }
 
+        // Versión publicada: el frontend compilado vive en wwwroot y se sirve desde el mismo puerto que la API,
+        // así otra PC de la red solo necesita un navegador: http://<IP del servidor>:5080 (sin dominio).
+        string? index = app.Environment.WebRootPath is string root ? Path.Combine(root, "index.html") : null;
+        bool servesFrontend = index is not null && File.Exists(index);
+        if (servesFrontend)
+        {
+            app.UseDefaultFiles();
+            app.UseStaticFiles();
+        }
+
         app.UseCors(FrontendCorsPolicy);
         app.UseAuthentication();
+        app.UseMiddleware<AccountStatusMiddleware>();
         app.UseAuthorization();
 
         app.MapPosEndpoints();
+
+        if (servesFrontend)
+        {
+            // Rutas de React (/history, /sales/5...) devuelven index.html; las rutas /api inexistentes siguen dando 404.
+            app.MapFallback(async context =>
+            {
+                if (context.Request.Path.StartsWithSegments("/api"))
+                {
+                    context.Response.StatusCode = StatusCodes.Status404NotFound;
+                    return;
+                }
+                context.Response.ContentType = "text/html; charset=utf-8";
+                await context.Response.SendFileAsync(index!);
+            });
+        }
         return app;
     }
 }

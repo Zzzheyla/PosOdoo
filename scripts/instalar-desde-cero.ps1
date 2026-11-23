@@ -192,3 +192,5 @@ Write-Host " Odoo:            http://localhost:8069   (admin / $ClaveAdminOdoo, 
 Write-Host " Logs:            .tmp\backend.log, .tmp\frontend.log"
 Write-Host " Siguiente vez:   cd odoo; docker compose up -d; cd ..; .\scripts\iniciar-backend.ps1; .\scripts\iniciar-frontend.ps1"
 Write-Host " Cómo funciona:   docs\guia-para-companeros.md"
+Write-Host " 1 millón de registros:  .\scripts\carga-masiva.ps1   y luego   .\scripts\medir-rendimiento.ps1"
+Write-Host " Publicar en la red:     .\scripts\publicar.ps1   (como administrador; otras PCs entran por http://<IP>:5080)"

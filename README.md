@@ -10,6 +10,10 @@ El frontend nunca habla con Odoo y la API key de Odoo nunca sale del backend. To
 **Funcionalidades:** catálogo y búsqueda · carrito con IVA 15 % · descuentos (Strategy) · cobro en **efectivo con cambio** o
 tarjeta · cliente **Consumidor Final** o con **cédula / RUC / pasaporte** validados (dígito verificador) y creados en Odoo ·
 **cuentas y roles de Odoo** (cajero / administrador) · historial y detalle por rol · idempotencia · modo **dos computadoras**.
+**Requisitos de clase:** búsqueda **mientras se escribe** y **filtros segmentados por columna** sin botón Buscar · **validaciones
+estilo NorthWind** (caracteres bloqueados al tipear, mensajes en español debajo de cada campo, mismas reglas en la API) ·
+**confirmación** al eliminar y al limpiar · **PDF** con vista previa, descarga e impresión · **1 millón de registros por tabla**
+con respuesta **< 1 s** · **bloqueo de usuarios desde Odoo** · **publicado en la red por IP** (sin dominio). Ver la sección 11.
 
 > **¿Primera vez?** Con Docker Desktop abierto, .NET 10 y Node 20+:
 > `powershell -ExecutionPolicy Bypass -File .\scripts\instalar-desde-cero.ps1`
@@ -197,14 +201,16 @@ Iniciar sesión con una cuenta de Odoo (cajero o administrador).
 Otras pruebas: roles y permisos (`RoleTests.cs`), cajero / cliente / efectivo (`CashierCustomerAndCashTests.cs`),
 identificación ecuatoriana (`CustomerIdentificationTests.cs`, `identification.test.js`), cobro y cambio (`SalePaymentTests.cs`, `payment.test.js`).
 
-Resultados de la última ejecución: **backend 78/78**, **frontend 44/44**, **API punta a punta contra Odoo 25/25**.
+Resultados de la última ejecución: **backend 104/104**, **frontend 71/71**, **API punta a punta contra Odoo 25/25**,
+**rendimiento con 1 millón de registros por tabla: 22/22 consultas < 1 s** (`docs/evidencias/rendimiento.md`).
 
 ---
 
 ## 7. Presentación con dos computadoras
 
-PC 1: Odoo + API (`.\scripts\preparar-servidor.ps1`, como administrador). PC 2: frontend
-(`.\scripts\preparar-caja.ps1 -ServidorIp <IP de la PC 1>`). Guía completa: [`docs/presentacion-dos-computadoras.md`](docs/presentacion-dos-computadoras.md).
+**Recomendado (publicado):** en la PC servidor, como administrador, `.\scripts\publicar.ps1`. La otra PC solo abre
+`http://<IP del servidor>:5080` en el navegador (no instala nada). Alternativa en modo desarrollo: PC 1 `preparar-servidor.ps1`
+y PC 2 `preparar-caja.ps1 -ServidorIp <IP>`. Guía completa: [`docs/presentacion-dos-computadoras.md`](docs/presentacion-dos-computadoras.md).
 
 ## 8. Decisiones de diseño
 
@@ -222,3 +228,51 @@ Ver [`docs/decisiones-de-diseno.md`](docs/decisiones-de-diseno.md).
 ## 10. Exclusiones
 
 Facturación electrónica, pasarelas bancarias, contabilidad, inventario completo, varias sucursales y modo sin conexión (sección 12 del enunciado).
+
+---
+
+## 11. Requisitos de clase: HCI, rendimiento, bloqueo y publicación
+
+Odoo sigue siendo el dueño de los datos (productos, clientes, ventas y usuarios); la API .NET es el puente y el frontend
+solo habla con la API.
+
+| Requisito | Cómo se cumple | Dónde |
+|---|---|---|
+| Búsqueda **mientras se escribe**, sin botón Buscar | Catálogo: busca 300 ms después de la última tecla. Cliente: se verifica solo cuando la cédula/RUC/pasaporte es válido. Historial: cada filtro a los 300 ms. Solo se envía **una** petición por palabra. | `useSaleViewModel.js`, `useSalesHistory.js` |
+| **Filtros segmentados** | Historial con **un campo por columna**, como NorthWind: N.º de orden, Cliente, Identificación y Cajero (más estado y periodo); se combinan con Y, botón **Limpiar** y etiqueta *Filtros segmentados aplicados*. Catálogo por **categoría del POS** (vienen de Odoo). | `HistoryPage.jsx`, `ProductCatalog.jsx` |
+| **Validaciones del front** (estilo NorthWind) | 1) **Filtros de entrada**: no se pueden teclear caracteres inválidos (la cantidad no acepta `-`, `e`, `.`, `,`; la cédula solo dígitos; el correo solo letras, dígitos y `@ . _ -`). 2) **Reglas encadenadas** (`ruleFor(...).notEmpty().maxLength().must()`, como `AbstractModelValidator`). 3) **Mensaje debajo de cada campo** al modificarlo y **resumen** al intentar guardar. 4) **Mensajes centralizados en español** (`src/resources/messages.js`). Las mismas reglas están en la API (`TextRules.cs`, `RegisterSaleValidator.cs`). | `src/validation/`, `inputFilters.js`, `FieldError.jsx` |
+| **Cantidad** | No deja escribir `-1`; si queda vacía o en `0` sale *"La cantidad debe ser mayor que cero."* debajo, **con o sin foco**, y la venta **no se puede guardar** (no se envía nada a la API). | `QuantityControl.jsx`, `saleValidator.js` |
+| **Confirmaciones y modales** | Eliminar un producto y **Limpiar** la venta piden confirmación. Los modales **solo se cierran con sus botones** (no con clic afuera ni Esc). | `ConfirmDialog.jsx`, `Modal.jsx` |
+| **Alineación** | Textos a la izquierda y **números a la derecha** en carrito, catálogo, historial, detalle y PDF, para sumar a la vista. | vistas + `SalePdfGenerator.cs` |
+| **PDF** | `GET /api/sales/{id}/pdf` genera el comprobante con los datos de Odoo; se ve en un modal con **Descargar** e **Imprimir** (desde la venta recién cobrada, el historial y el detalle). | `SalePdfGenerator.cs`, `SalePdfDialog.jsx` |
+| **Mensajes de error en español** | Toda la UI y todas las respuestas de la API (validación, formato inválido como `page=abc`, permisos, Odoo caído). | `ExceptionHandlers.cs`, `messages.js` |
+| **Máximo de caracteres** | Todos los campos tienen `maxLength` y filtro en el frontend y se validan otra vez en la API (correo 50, contraseña 50, nombre 100, búsquedas 60, N.º de orden 30, identificación 20, cantidad 5 dígitos). | vistas + Interactors |
+| **1 millón de registros por tabla, respuesta < 1 s** | `carga-masiva.ps1` carga 1 000 000 de productos, clientes y ventas (con línea y pago) **dentro de Odoo** y crea índices. La API divide las búsquedas en consultas que usan índices, pagina en Odoo y ordena por columnas indexadas. PostgreSQL tiene memoria ajustada en `docker-compose.yml`. | `odoo/setup/carga_masiva.py`, `OdooPosGateway.cs` |
+| **Bloquear usuarios desde Odoo** | En Odoo: Ajustes → Usuarios → abrir el usuario → ⚙ **Archivar** (o quitarle el rol de Punto de venta). La API lo comprueba en cada petición (con caché de 15 s): en **máximo 15 segundos** su sesión se cierra, ve el motivo en el login y ya no puede volver a entrar. Para desbloquearlo: Usuarios → filtro *Archivado* → **Desarchivar**. | `AccountStatusChecker.cs`, `AccountStatusMiddleware.cs` |
+| **Publicado** en red, sin dominio | `publicar.ps1` compila el frontend, hace `dotnet publish` y sirve todo desde la API en `http://<IP>:5080`. | `scripts/publicar.ps1`, `Startup.cs` |
+
+### Probar el millón de registros
+
+```powershell
+# 1. Una sola vez, después del instalador (5 a 15 minutos):
+powershell -ExecutionPolicy Bypass -File .\scripts\carga-masiva.ps1
+# 2. Con la API levantada (iniciar-backend.ps1 o publicar.ps1), medir:
+powershell -ExecutionPolicy Bypass -File .\scripts\medir-rendimiento.ps1
+```
+
+`medir-rendimiento.ps1` hace 22 consultas reales (catálogo, búsquedas, filtros por columna, historial en la página 50 000…), muestra
+el peor de 3 intentos de cada una y guarda la tabla en `docs/evidencias/rendimiento.md`.
+
+Los registros generados se reconocen por su prefijo: productos `CM-0000001` (código de barras `7790000001`), clientes
+con pasaporte `PCM0000001` y ventas `CM/0000001`. Los nombres combinan artículo, marca y color
+(por ejemplo, *Cuaderno Norma Azul 0000500*) para que una palabra común no coincida con todo el catálogo.
+Con 1 o 2 caracteres el catálogo busca solo el código exacto, porque con tan pocas letras no se puede usar el índice.
+Al filtrar por un nombre de cliente muy común (por ejemplo, *Cliente*, que coincide con 600 000 ventas), el conteo se detiene
+en 10 000 y la pantalla muestra *Más de 10.000 ventas*. PostgreSQL vuelve a cargar en memoria las tablas de búsqueda cada vez que
+se enciende (`pg_prewarm`), así que la primera consulta después de abrir Docker también es rápida.
+
+### PDF de la venta
+
+El PDF lo arma la API .NET (`PosOdoo.Infrastructure/Pdf`) con los datos que Odoo tiene registrados, sin librerías externas.
+El nombre de la empresa y el título se cambian en `appsettings.json` → `Documents` (`CompanyName`, `Title`). No es la factura
+electrónica del SRI (fuera del alcance, sección 12 del enunciado); por eso el título por defecto es *Comprobante de venta*.

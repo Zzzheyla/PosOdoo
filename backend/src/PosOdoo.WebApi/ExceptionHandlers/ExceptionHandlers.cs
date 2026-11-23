@@ -17,7 +17,7 @@ internal class PosExceptionHandler(ILogger<PosExceptionHandler> logger) : IExcep
                 "Corrija los errores indicados e intente de nuevo.", ("errors", ex.Errors)),
 
             BadHttpRequestException => Problem(StatusCodes.Status400BadRequest, "Solicitud mal formada",
-                "El cuerpo de la petición no tiene el formato esperado."),
+                "Algún dato enviado no tiene el formato esperado (por ejemplo, letras donde va un número). Revise los valores e intente de nuevo."),
 
             NotFoundException ex => Problem(StatusCodes.Status404NotFound, "No encontrado", ex.Message),
 

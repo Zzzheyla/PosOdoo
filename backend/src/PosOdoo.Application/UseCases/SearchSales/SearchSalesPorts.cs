@@ -2,31 +2,66 @@ namespace PosOdoo.Application.UseCases.SearchSales;
 
 public interface ISearchSalesInputPort
 {
-    /// <param name="cashierUserId">Filtro opcional por cajero (solo lo puede usar el administrador).</param>
-    Task Handle(int page, int pageSize, int? cashierUserId = null, CancellationToken ct = default);
+    Task Handle(SalesSearchDto request, CancellationToken ct = default);
 }
 
 public interface ISearchSalesOutputPort
 {
     PagedResultDto<SaleSummaryDto>? Result { get; }
-    Task Handle(IReadOnlyList<ErpSaleRecord> sales, int page, int pageSize, int totalCount);
+    Task Handle(IReadOnlyList<ErpSaleRecord> sales, int page, int pageSize, int totalCount, bool totalIsCapped = false);
 }
 
 /// <summary>
-/// RF-13: historial de ventas registradas en Odoo.
+/// RF-13: historial de ventas registradas en Odoo, con filtros segmentados (estado, periodo, cajero) y texto.
 /// El cajero solo ve sus propias ventas; el administrador ve todas y puede filtrar por cajero.
 /// </summary>
 internal class SearchSalesInteractor(IPosErpGateway gateway, ICurrentUser currentUser, ISearchSalesOutputPort outputPort)
     : ISearchSalesInputPort
 {
-    public async Task Handle(int page, int pageSize, int? cashierUserId = null, CancellationToken ct = default)
+    public static readonly string[] States = ["paid", "done", "invoiced", "cancel"];
+    public const int MaxNumberLength = 30;
+    public const int MaxCustomerLength = 60;
+    public const int MaxIdentificationLength = 20;
+
+    public async Task Handle(SalesSearchDto request, CancellationToken ct = default)
     {
-        if (page < 1) page = 1;
-        if (pageSize is < 1 or > 100) pageSize = 20;
+        int page = request.Page < 1 ? 1 : request.Page;
+        int pageSize = request.PageSize is < 1 or > 100 ? 20 : request.PageSize;
 
-        int? filter = currentUser.IsManager ? cashierUserId : currentUser.UserId;
+        string? state = Clean(request.State)?.ToLowerInvariant();
+        if (state is not null && !States.Contains(state))
+            throw new ValidationException("state", "El estado debe ser paid, done, invoiced o cancel.");
 
-        var (items, total) = await gateway.SearchSales((page - 1) * pageSize, pageSize, filter, ct);
-        await outputPort.Handle(items, page, pageSize, total);
+        var errors = new List<ValidationError>();
+        string? number = Check(request.Number, "number", MaxNumberLength, c => char.IsLetterOrDigit(c) || c is ' ' or '/' or '-',
+            "El número de orden", "letras, números, espacios, / y -", errors);
+        string? customer = Check(request.Customer, "customer", MaxCustomerLength,
+            c => char.IsLetterOrDigit(c) || c is ' ' or '.' or '&' or '\'' or '-',
+            "El nombre del cliente", "letras, números, espacios y . & ' -", errors);
+        string? identification = Check(request.Identification, "identification", MaxIdentificationLength,
+            char.IsLetterOrDigit, "La identificación", "letras y números", errors);
+        if (errors.Count > 0) throw new ValidationException(errors);
+
+        DateTime? from = request.From?.ToUniversalTime();
+
+        int? cashier = currentUser.IsManager ? request.CashierId : currentUser.UserId;
+
+        var result = await gateway.SearchSales((page - 1) * pageSize, pageSize,
+            new SalesQuery(cashier, state, from, number, customer, identification), ct);
+        await outputPort.Handle(result.Items, page, pageSize, result.TotalCount, result.TotalIsCapped);
+    }
+
+    static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    static string? Check(string? value, string field, int max, Func<char, bool> allowed, string label, string chars,
+        List<ValidationError> errors)
+    {
+        string? text = Clean(value);
+        if (text is null) return null;
+        if (text.Length > max)
+            errors.Add(new(field, $"{label} admite como máximo {max} caracteres."));
+        else if (!text.All(allowed))
+            errors.Add(new(field, $"{label} solo admite {chars}."));
+        return text;
     }
 }

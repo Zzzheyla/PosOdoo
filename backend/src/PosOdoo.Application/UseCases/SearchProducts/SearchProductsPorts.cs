@@ -2,7 +2,8 @@ namespace PosOdoo.Application.UseCases.SearchProducts;
 
 public interface ISearchProductsInputPort
 {
-    Task Handle(string? search, CancellationToken ct = default);
+    /// <param name="categoryId">Categoría del POS (filtro segmentado). null = todas.</param>
+    Task Handle(string? search, int? categoryId = null, CancellationToken ct = default);
 }
 
 public interface ISearchProductsOutputPort

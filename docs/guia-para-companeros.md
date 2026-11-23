@@ -130,9 +130,11 @@ La regla es que **las dependencias apuntan hacia adentro**. Domain no conoce a n
 ### Pruebas
 
 ```powershell
-dotnet test backend\PosOdoo.slnx        # 78 pruebas, sin Odoo
-cd frontend; npm test; cd ..             # 44 pruebas
+dotnet test backend\PosOdoo.slnx        # 104 pruebas, sin Odoo
+cd frontend; npm test; cd ..             # 71 pruebas
 .\scripts\probar-api-dotnet.ps1          # 25 llamadas reales contra Odoo (backend levantado)
+.\scripts\carga-masiva.ps1               # 1 millón de registros por tabla en Odoo (una sola vez, 5-15 min)
+.\scripts\medir-rendimiento.ps1          # 22 consultas con tiempos; todas deben dar < 1 s
 ```
 
 ---
@@ -159,16 +161,25 @@ Sigan el mismo camino que `GetCashiers` o `FindCustomer`:
 5. **Pruebas**: agregar el método al `FakePosErpGateway` y escribir la prueba del caso de uso.
 6. **Front**: agregar el gateway en `infrastructure/gateways`, el caso de uso en `application/usecases`, la vista en `presentation` y registrarlo en `ioc/container.js`.
 
+### Requisitos de clase ya implementados
+
+Búsqueda mientras se escribe, filtros segmentados por columna, validaciones estilo NorthWind (filtros de caracteres,
+reglas encadenadas, mensajes en español debajo de cada campo), confirmación al eliminar y limpiar, modales que solo se
+cierran con sus botones, números a la derecha, PDF con vista previa e impresión, 1 millón de registros con respuesta < 1 s,
+bloqueo de usuarios desde Odoo y publicación por IP. Qué hace cada uno y en qué archivo está: README, sección 11.
+
+**Para agregar una validación nueva** (igual que en NorthWind): escriba el mensaje en `frontend/src/resources/messages.js`,
+agregue la regla al validador de `frontend/src/validation/validators/`, use `FieldError` debajo del campo y, si el campo
+llega a la API, repita la regla en `backend/src/PosOdoo.Application/Validation/` con el mismo mensaje.
+
 ### Pendientes conocidos (buenas tareas para repartir)
 
 | Tarea | Notas |
 |---|---|
-| **Carga masiva (1 millón de registros por tabla)** y pruebas de rendimiento | Pedido del profesor. Hay que hacerlo por la API JSON-2 en lotes, no por SQL directo |
 | Cerrar la caja desde el front | Hoy la caja se abre y cierra en Odoo |
 | Facturas electrónicas (SRI) desde el POS | Requiere más módulos de Odoo; confirmar el alcance con el profesor |
-| Bloquear o crear usuarios desde el front | Hoy se hace en Odoo (Ajustes → Usuarios) |
+| Crear usuarios desde el front | Hoy se crean y se **bloquean** en Odoo (Ajustes → Usuarios → Archivar); el bloqueo ya corta la sesión en ≤ 15 s |
 | Idempotencia persistente | `InMemoryIdempotencyStore` se pierde al reiniciar la API |
-| Publicar el backend (`dotnet publish`) | Hoy se ejecuta con `dotnet run` |
 
 ### Forma de trabajo con Git
 

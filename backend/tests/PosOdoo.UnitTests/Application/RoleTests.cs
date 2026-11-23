@@ -23,7 +23,7 @@ public class RoleTests
     {
         public PagedResultDto<SaleSummaryDto>? Result { get; private set; }
         public int Count { get; private set; }
-        public Task Handle(IReadOnlyList<ErpSaleRecord> sales, int page, int pageSize, int totalCount)
+        public Task Handle(IReadOnlyList<ErpSaleRecord> sales, int page, int pageSize, int totalCount, bool totalIsCapped = false)
         { Count = sales.Count; return Task.CompletedTask; }
     }
 
@@ -86,7 +86,7 @@ public class RoleTests
         var output = new CapturingSales();
 
         // Aunque pida las ventas del cajero 9, el filtro se fuerza a su propio id.
-        await new SearchSalesInteractor(gateway, FakeCurrentUser.Cashier(7), output).Handle(1, 20, cashierUserId: 9);
+        await new SearchSalesInteractor(gateway, FakeCurrentUser.Cashier(7), output).Handle(new SalesSearchDto(1, 20, CashierId: 9));
 
         Assert.Equal(7, gateway.LastCashierFilter);
         Assert.Equal(2, output.Count);
@@ -99,8 +99,8 @@ public class RoleTests
         var all = new CapturingSales();
         var onlyNine = new CapturingSales();
 
-        await new SearchSalesInteractor(gateway, FakeCurrentUser.Manager(), all).Handle(1, 20);
-        await new SearchSalesInteractor(gateway, FakeCurrentUser.Manager(), onlyNine).Handle(1, 20, cashierUserId: 9);
+        await new SearchSalesInteractor(gateway, FakeCurrentUser.Manager(), all).Handle(new SalesSearchDto(1, 20));
+        await new SearchSalesInteractor(gateway, FakeCurrentUser.Manager(), onlyNine).Handle(new SalesSearchDto(1, 20, CashierId: 9));
 
         Assert.Equal(3, all.Count);
         Assert.Equal(1, onlyNine.Count);

@@ -1,5 +1,28 @@
 # Presentación con dos computadoras
 
+## Opción recomendada: versión publicada (la PC 2 solo necesita un navegador)
+
+```
+ PC 1 · SERVIDOR (Odoo + PostgreSQL + API .NET publicada con el frontend adentro)
+   http://<IP de la PC 1>:5080   ◀── WiFi / hotspot / cable ──  PC 2, celular o cualquier navegador
+```
+
+1. Conectar las dos computadoras a la **misma red** (se recomienda el hotspot de un celular).
+2. **PC 1**: abrir Docker Desktop y, en **PowerShell como administrador**:
+   ```powershell
+   cd $HOME\Documents\PosOdoo
+   powershell -ExecutionPolicy Bypass -File .\scripts\publicar.ps1
+   ```
+   Al final muestra las direcciones, por ejemplo `http://192.168.43.20:5080`.
+3. **PC 2**: abrir esa dirección en el navegador e iniciar sesión. No hay que instalar ni clonar nada.
+4. Para apagarlo: `.\scripts\publicar.ps1 -Detener`.
+
+No se usa dominio: se entra por la **IP** de la PC 1. Odoo (8069) y la API key **no** se exponen a la red; solo el puerto 5080.
+
+---
+
+## Opción en modo desarrollo (frontend con Vite en la PC 2)
+
 ```
  PC 1 · SERVIDOR                                  PC 2 · CAJA
  ┌──────────────────────────────┐                ┌──────────────────────────┐

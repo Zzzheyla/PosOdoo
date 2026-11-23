@@ -26,6 +26,12 @@ public class FakeUserDirectory : IUserDirectory
         Task.FromResult(Accounts.Where(a => a.User.Login == login && a.Password == password)
             .Select(a => a.User).FirstOrDefault());
 
+    /// <summary>Ids de cuentas archivadas (bloqueadas) por el administrador en Odoo.</summary>
+    public HashSet<int> Blocked { get; } = [];
+
+    public Task<PosRole?> GetCurrentRole(int userId, CancellationToken ct = default) =>
+        Task.FromResult(Blocked.Contains(userId) ? null : Accounts.FirstOrDefault(a => a.User.UserId == userId).User?.Role);
+
     public Task<IReadOnlyList<DirectoryUser>> GetPosUsers(CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<DirectoryUser>>(Accounts.Select(a => a.User).Where(u => u.Role is not null).ToList());
 }
