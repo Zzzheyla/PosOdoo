@@ -45,6 +45,14 @@ Dc exec -T -e "POS_CARGA_N=$Cantidad" -e "POS_CONFIG_ID=$PosConfigId" odoo sh -c
 }
 Dc exec -T odoo rm -f /tmp/carga_masiva.py 2>$null | Out-Null
 
+if ($listo) {
+  # Si el inventario está instalado, los productos nuevos también reciben stock.
+  Dc cp (Join-Path $root "odoo\setup\inventario.py") odoo:/tmp/inventario.py 2>&1 | Out-Null
+  $cmd = "odoo shell -d $BaseDatos --no-http --db_host `$HOST --db_user `$USER --db_password `$PASSWORD < /tmp/inventario.py"
+  Dc exec -T odoo sh -c $cmd 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -match "\[inventario\]|Traceback" } | ForEach-Object { Write-Host "   $_" }
+  Dc exec -T odoo rm -f /tmp/inventario.py 2>$null | Out-Null
+}
+
 if (-not $listo) { Write-Host "[ERROR] La carga no terminó. Revise los mensajes de arriba." -ForegroundColor Red; exit 1 }
 Write-Host ("[OK] Carga terminada en {0:N1} minutos." -f ((Get-Date) - $inicio).TotalMinutes) -ForegroundColor Green
 Write-Host "Ahora mida los tiempos con la API levantada:  .\scripts\medir-rendimiento.ps1"

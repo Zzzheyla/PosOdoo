@@ -85,11 +85,11 @@ Dc exec -T odoo sh -c $cmd 2>&1 | Select-String -Pattern "ERROR|CRITICAL|Traceba
 if ($LASTEXITCODE -ne 0) { Falla "No se pudo crear la base" }
 Ok "Base creada (admin / la contraseña indicada en -ClaveAdminOdoo)"
 
-Paso 4 "Instalar Punto de Venta (instala también la contabilidad de Ecuador)"
-$cmd = "odoo -d $BaseDatos -i point_of_sale --stop-after-init --no-http --db_host `$HOST --db_user `$USER --db_password `$PASSWORD"
+Paso 4 "Instalar Punto de Venta con inventario (instala también la contabilidad de Ecuador)"
+$cmd = "odoo -d $BaseDatos -i point_of_sale,pos_stock --stop-after-init --no-http --db_host `$HOST --db_user `$USER --db_password `$PASSWORD"
 Dc exec -T odoo sh -c $cmd 2>&1 | Select-String -Pattern "ERROR|CRITICAL|Traceback" | Out-Host
 if ($LASTEXITCODE -ne 0) { Falla "No se pudo instalar point_of_sale" }
-Ok "Módulo point_of_sale instalado"
+Ok "Módulos point_of_sale y pos_stock (inventario) instalados"
 
 # ---------------------------------------------------------------- 5
 Paso 5 "Configurar el POS en Odoo: IVA 15 %, productos, usuarios, API key, caja abierta"
@@ -104,6 +104,11 @@ Dc cp odoo:/tmp/posodoo-resultado.json $resultadoJson 2>&1 | Out-Null
 if (-not (Test-Path $resultadoJson)) { Falla "La configuración de Odoo no terminó (vea los mensajes de arriba)" }
 $r = Get-Content $resultadoJson -Raw | ConvertFrom-Json
 Dc exec -T odoo rm -f /tmp/posodoo-resultado.json 2>$null | Out-Null
+# Inventario: stock inicial de los productos (la API no deja vender más unidades de las que hay).
+Dc cp (Join-Path $root "odoo\setup\inventario.py") odoo:/tmp/inventario.py 2>&1 | Out-Null
+$cmd = "odoo shell -d $BaseDatos --no-http --db_host `$HOST --db_user `$USER --db_password `$PASSWORD < /tmp/inventario.py"
+Dc exec -T odoo sh -c $cmd 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -match "\[inventario\]|Traceback" } | Out-Host
+Dc exec -T odoo rm -f /tmp/inventario.py 2>$null | Out-Null
 Dc restart odoo 2>&1 | Out-Null
 Esperar "$odooUrl/web/login" 120 "Odoo" | Out-Null
 Ok "Caja (pos.config) $($r.pos_config_id), sesión $($r.session_id) $($r.session_state), productos $($r.product_ids -join ', ')"
