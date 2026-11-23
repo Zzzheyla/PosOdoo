@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using PosOdoo.Application.UseCases.GetSaleDetail;
+using PosOdoo.Application.UseCases.GetSalePdf;
 using PosOdoo.Application.UseCases.RegisterSale;
 using PosOdoo.Application.UseCases.SearchSales;
 
@@ -33,15 +34,20 @@ public static class SalesController
         .ProducesProblem(StatusCodes.Status502BadGateway)
         .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
-        group.MapGet("", async (int? page, int? pageSize, int? cashierId,
+        group.MapGet("", async (int? page, int? pageSize, int? cashierId, string? state, DateTime? from,
+            string? number, string? customer, string? identification,
             ISearchSalesInputPort inputPort, ISearchSalesOutputPort presenter, CancellationToken ct) =>
         {
-            await inputPort.Handle(page ?? 1, pageSize ?? 20, cashierId, ct);
+            await inputPort.Handle(new SalesSearchDto(page ?? 1, pageSize ?? 20, cashierId, state, from,
+                number, customer, identification), ct);
             return Results.Ok(presenter.Result);
         })
-        .WithSummary("Historial de ventas (RF-13)")
-        .WithDescription("El cajero solo recibe sus propias ventas. El administrador recibe todas y puede filtrar con cashierId.")
-        .Produces<PagedResultDto<SaleSummaryDto>>();
+        .WithSummary("Historial de ventas con filtros (RF-13)")
+        .WithDescription("Filtros segmentados, opcionales y combinables: number (N.º de orden), customer (nombre del cliente), " +
+                         "identification (cédula, RUC o pasaporte), state (paid, done, invoiced, cancel), from (fecha ISO 8601) y cashierId. " +
+                         "El cajero solo recibe sus propias ventas; el administrador recibe todas y puede filtrar con cashierId.")
+        .Produces<PagedResultDto<SaleSummaryDto>>()
+        .ProducesProblem(StatusCodes.Status400BadRequest);
 
         group.MapGet("/{id:int}", async (int id,
             IGetSaleDetailInputPort inputPort, IGetSaleDetailOutputPort presenter, CancellationToken ct) =>
@@ -52,6 +58,19 @@ public static class SalesController
         .WithSummary("Detalle de una venta (RF-14)")
         .WithDescription("Líneas, pagos (incluido el cambio), cajero y cliente. Un cajero solo puede ver sus propias ventas (403).")
         .Produces<SaleDetailDto>()
+        .ProducesProblem(StatusCodes.Status403Forbidden)
+        .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapGet("/{id:int}/pdf", async (int id,
+            IGetSalePdfInputPort inputPort, IGetSalePdfOutputPort presenter, CancellationToken ct) =>
+        {
+            await inputPort.Handle(id, ct);
+            return Results.File(presenter.Pdf!.Content, "application/pdf", presenter.Pdf.FileName);
+        })
+        .WithSummary("PDF imprimible de una venta")
+        .WithDescription("Comprobante en A4 con los datos registrados en Odoo (cliente, cajero, líneas, totales y pagos). " +
+                         "Mismos permisos que el detalle: un cajero solo descarga sus propias ventas.")
+        .Produces(StatusCodes.Status200OK, contentType: "application/pdf")
         .ProducesProblem(StatusCodes.Status403Forbidden)
         .ProducesProblem(StatusCodes.Status404NotFound);
 
