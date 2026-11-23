@@ -103,6 +103,94 @@ El estado de la venta (`SaleState`) se modela con un **enum y transiciones valid
 
 ---
 
+## D5. Responder en menos de 1 segundo con 1 millón de registros por tabla
+
+**Problema.** Con 1 millón de productos, clientes y ventas en Odoo, la búsqueda del catálogo tardaba de 1,3 a 2 s. El dominio
+`nombre OR código OR código de barras` mezcla dos tablas (`product_template` y `product_product`) y PostgreSQL no puede usar
+índices para un OR así: recorre todo. Lo mismo pasaba al filtrar ventas por `partner_id.name`.
+
+**Alternativas.** (a) Copiar los datos a una base propia de la API: duplica registros empresariales y lo prohíbe el enunciado.
+(b) Caché en memoria del catálogo: no escala a un millón y queda desactualizado frente a Odoo. (c) Leer PostgreSQL directo
+desde .NET: prohibido (sección 14). (d) **Consultas que puedan usar índices**, sin salir de JSON-2.
+
+**Solución elegida.** (d), en el adaptador `OdooPosGateway` (Infrastructure): la búsqueda por nombre (índice trigram que trae
+Odoo) y la búsqueda por código / código de barras se hacen en **dos consultas paralelas** y se unen. El texto del historial se
+resuelve en dos pasos (primero hasta 100 clientes que coinciden y luego sus ventas). Sin texto se ordena por código, que
+tiene índice. La paginación y el conteo los hace Odoo. `carga_masiva.py` agrega índices para los filtros del historial
+(`config_id + user_id/state + date_order`) e índices trigram en el número de orden y en el nombre y la identificación
+del cliente. Los filtros de cliente van como dominio relacional (`partner_id.name`, `partner_id.vat`) para que se combinen
+bien con los demás filtros; con un nombre muy común el conteo se limita a 10 000. PostgreSQL recibe más memoria y
+`pg_prewarm` en `docker-compose.yml`. Es una decisión de
+**Infrastructure**: los casos de uso y el frontend no cambian si mañana se usa otro mecanismo (otra vez el Gateway de D1).
+
+**Consecuencias.** Peor caso medido: 590 ms (`docs/evidencias/rendimiento.md`). Con 1 o 2 caracteres solo se busca el valor
+exacto, y con un nombre de cliente muy común el historial muestra "Más de 10.000 ventas" en lugar del número exacto.
+
+**Código.** `PosOdoo.Infrastructure/Odoo/OdooPosGateway.cs` (`SearchProducts`, `SearchSales`, `TextFilter`),
+`odoo/setup/carga_masiva.py`, `odoo/docker-compose.yml`. **Prueba.** `scripts/medir-rendimiento.ps1`, `FilterTests`.
+
+---
+
+## D6. Bloquear usuarios desde Odoo aunque ya tengan sesión
+
+**Problema.** El JWT dura 8 horas. Si el administrador archiva a un cajero en Odoo, el token sigue siendo válido y el cajero
+seguiría vendiendo hasta 8 horas.
+
+**Alternativas.** (a) Tokens de 5 minutos con renovación: más código en el frontend y el bloqueo igual tarda hasta 5 minutos.
+(b) Lista negra de tokens en la API: hay que avisarle a la API, y quien bloquea es Odoo. (c) **Preguntar a Odoo** en cada
+petición si la cuenta sigue activa y con el mismo rol, con una caché corta.
+
+**Solución elegida.** (c). `AccountStatusChecker` (Application) usa el puerto `IUserDirectory.GetCurrentRole`, y
+`AccountStatusMiddleware` (WebApi) lo ejecuta después de validar el JWT, guardando el resultado 15 s en `IMemoryCache`.
+Si la cuenta está archivada o perdió el rol de POS, responde 401 con el motivo y el frontend vuelve al login mostrándolo.
+Odoo sigue siendo el único dueño de los usuarios.
+
+**Consecuencias.** El bloqueo tarda como máximo 15 s y cuesta una consulta a Odoo cada 15 s por usuario activo. Si Odoo no
+responde, no se expulsa a nadie: la operación misma informará el error.
+
+**Código.** `Application/Security/AccountStatusChecker.cs`, `WebApi/Security/AccountStatusMiddleware.cs`,
+`Infrastructure/Odoo/OdooUserDirectory.cs`. **Prueba.** `AccountStatusTests`; probado también contra Odoo 20 real
+(archivar → 401 en ≤ 15 s → no puede volver a entrar → desarchivar → entra).
+
+---
+
+## D7. Las mismas validaciones en el navegador y en la API
+
+**Problema.** El profesor pide validaciones como las de NorthWind: que no se pueda escribir lo que no corresponde, que el
+mensaje salga en español debajo de cada campo y que una venta con datos inválidos (por ejemplo, cantidad 0) no se guarde.
+Validar solo en el navegador no basta: la API se puede llamar sin el frontend.
+
+**Alternativas.** (a) Validar en cada componente con `if`: mensajes repetidos y distintos en cada pantalla. (b) Una librería
+de formularios: otra dependencia y otra forma de trabajar distinta a la de clase. (c) **Un motor pequeño de reglas** con la
+misma forma que `AbstractModelValidator` / `IModelValidatorHub` de NorthWind, más filtros de entrada como `data-filter`.
+
+**Solución elegida.** (c). `frontend/src/validation/ModelValidator.js` (reglas encadenadas, colecciones, `stopOnFirstFailure`,
+hub con `ValidationConstraint`), validadores por formulario (`loginValidator`, `saleValidator`), mensajes centralizados en
+`src/resources/messages.js`, `useModelValidation` (errores del campo modificado al tipear y todos al guardar) e
+`inputFilters.js` (quita caracteres mientras se escribe). En la API, `TextRules.cs` y `RegisterSaleValidator.cs` repiten las
+reglas con los mismos mensajes.
+
+**Consecuencias.** Una regla nueva se escribe dos veces (JavaScript y C#); a cambio, las dos están probadas
+(`validation.test.js`, `ValidationRulesTests`). El navegador avisa de inmediato y la API nunca confía en él.
+
+---
+
+## D8. PDF de la venta generado en la API
+
+**Problema.** Hay que poder ver, descargar e imprimir el comprobante de una venta, con los datos que quedaron en Odoo.
+
+**Alternativas.** (a) Reporte de Odoo: su método de impresión es privado y no se expone por JSON-2. (b) Generarlo en el
+navegador: el frontend tendría que reconstruir datos que ya tiene el backend. (c) **Generarlo en la API** detrás de un puerto,
+como `IInvoicePdfGenerator` de NorthWind.
+
+**Solución elegida.** (c). Puerto `ISalePdfGenerator` (Application) y adaptador `SalePdfGenerator` (Infrastructure) con un
+escritor de PDF propio y pequeño (Helvetica estándar, A4, varias páginas), sin paquetes externos. El caso de uso
+`GetSalePdf` reutiliza la regla de acceso del detalle (`SaleAccess`): un cajero solo descarga sus propias ventas.
+
+**Consecuencias.** Cambiar a QuestPDF u otra librería solo toca Infrastructure. Es un comprobante, no la factura electrónica del SRI.
+
+---
+
 ## Otras decisiones menores
 
 | Decisión | Categoría | Motivo |
@@ -112,6 +200,8 @@ El estado de la venta (`SaleState`) se modela con un **enum y transiciones valid
 | Redondeo por línea (`Money.Round`) | Regla de dominio | Coincide con Odoo (*round per line*): 25,00 + 3,75 = 28,75 en ambos. |
 | `Cart` inmutable en el frontend | Práctica | Encaja con el estado de React y se prueba sin DOM (P07). |
 | Proxy de Vite para `/api` | Configuración | Un solo origen en el navegador; sin CORS y sin exponer Odoo, también con dos computadoras. |
+| Versión publicada: la API sirve el frontend (`wwwroot`) | Despliegue | Un solo puerto (5080) y un solo origen; la otra PC solo necesita un navegador y la IP. |
+| Control segmentado reutilizable (`SegmentedControl`) | Componente de presentación | Un solo componente para categorías, estados y periodos; filtra al instante, sin botón Buscar. |
 | `CustomerIdentification` (cédula, RUC, pasaporte) | Objeto de valor (DDD) | La regla de Ecuador (módulo 10 y 11) vive en el dominio, no en el formulario; el frontend repite la validación solo para avisar antes. |
 | `SalePayment` (efectivo recibido y cambio) | Objeto de valor (DDD) | El cambio se calcula sobre el total final ya con descuento; en Odoo se envía como `amount_return` negativo, igual que el POS web (verificado). |
 | Consumidor Final por defecto | Regla de negocio (Ecuador) | Se usa el cliente de la localización (RUC 9999999999999); un cliente identificado se busca y, si no existe, se crea en Odoo. |
