@@ -28,12 +28,21 @@ public class FakePosErpGateway : IPosErpGateway
     public int RegisterCalls { get; private set; }
     public SaleRegistration? LastRegistration { get; private set; }
     public Dictionary<string, ErpSaleRecord> Saved { get; } = [];
-    public int? LastCashierFilter { get; private set; }
+    public int? LastCashierFilter => LastSalesQuery?.CashierUserId;
+    public SalesQuery? LastSalesQuery { get; private set; }
+    public ProductQuery? LastProductQuery { get; private set; }
+    public List<PosCategoryInfo> Categories { get; } = [new(1, "Cuadernos"), new(2, "Escritura")];
 
-    public Task<IReadOnlyList<CatalogProduct>> SearchProducts(string? search, int limit, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<CatalogProduct>>(Products
-            .Where(p => p.AvailableInPos && (search is null || p.Name.Contains(search, StringComparison.OrdinalIgnoreCase)))
-            .ToList());
+    public Task<IReadOnlyList<CatalogProduct>> SearchProducts(ProductQuery query, int limit, CancellationToken ct = default)
+    {
+        LastProductQuery = query;
+        return Task.FromResult<IReadOnlyList<CatalogProduct>>(Products
+            .Where(p => p.AvailableInPos && (query.Text is null || p.Name.Contains(query.Text, StringComparison.OrdinalIgnoreCase)))
+            .Take(limit).ToList());
+    }
+
+    public Task<IReadOnlyList<PosCategoryInfo>> GetPosCategories(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<PosCategoryInfo>>(Categories);
 
     public Task<IReadOnlyList<CatalogProduct>> GetProductsByIds(IEnumerable<int> ids, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<CatalogProduct>>(Products.Where(p => ids.Contains(p.Id)).ToList());
@@ -64,11 +73,17 @@ public class FakePosErpGateway : IPosErpGateway
         return Task.FromResult(Saved[sale.IdempotencyKey]);
     }
 
-    public Task<(IReadOnlyList<ErpSaleRecord> Items, int TotalCount)> SearchSales(int offset, int limit, int? cashierUserId, CancellationToken ct = default)
+    public Task<SalesPage> SearchSales(int offset, int limit, SalesQuery query, CancellationToken ct = default)
     {
-        LastCashierFilter = cashierUserId;
-        var all = Saved.Values.Where(s => cashierUserId is null || s.CashierUserId == cashierUserId).ToList();
-        return Task.FromResult<(IReadOnlyList<ErpSaleRecord>, int)>((all.Skip(offset).Take(limit).ToList(), all.Count));
+        LastSalesQuery = query;
+        var all = Saved.Values
+            .Where(s => query.CashierUserId is null || s.CashierUserId == query.CashierUserId)
+            .Where(s => query.State is null || s.State == query.State)
+            .Where(s => query.FromUtc is null || s.DateUtc >= query.FromUtc)
+            .Where(s => query.OrderNumber is null || s.Name.Contains(query.OrderNumber))
+            .Where(s => query.CustomerName is null || s.CustomerName.Contains(query.CustomerName, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        return Task.FromResult(new SalesPage(all.Skip(offset).Take(limit).ToList(), all.Count));
     }
 
     public Task<ErpSaleDetail?> GetSaleDetail(int id, CancellationToken ct = default)
