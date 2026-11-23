@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
 using PosOdoo.Application.Gateways;
@@ -46,7 +46,7 @@ public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> option
         ];
         var byCode = ReadProducts([.. filters, .. byCodeFilter], limit, ct);
         var byName = partial
-            ? ReadProducts([.. filters, new object[] { "name", "ilike", text }], limit, ct)
+            ? ReadProducts([.. filters, .. AccentVariants.NameDomain(text)], limit, ct)
             : Task.FromResult<IReadOnlyList<CatalogProduct>>([]);
         await Task.WhenAll(byCode, byName);
 
