@@ -6,7 +6,8 @@
  *             unitPriceWithTax:number, quantityAvailable?:number }} Product
  *
  * @typedef {Object} ProductsGateway
- * @property {(search?: string) => Promise<Product[]>} search
+ * @property {(search?: string, categoryId?: number) => Promise<Product[]>} search
+ * @property {() => Promise<{id:number, name:string}[]>} categories
  *
  * @typedef {Object} PosGateway
  * @property {() => Promise<{id:number,name:string,state:string,configName:string,
@@ -16,7 +17,10 @@
  * @typedef {Object} SalesGateway
  * @property {(sale: {lines:object[], paymentMethodId:number, discountCode?:string},
  *             idempotencyKey: string) => Promise<object>} register
- * @property {(page:number, pageSize:number, cashierId?:number|null) => Promise<{items:object[], page:number, pageSize:number, totalCount:number}>} search
+ * @property {(filters:{page:number, pageSize:number, cashierId?:number|null, state?:string|null, from?:string|null,
+ *            number?:string|null, customer?:string|null, identification?:string|null})
+ *            => Promise<{items:object[], page:number, pageSize:number, totalCount:number}>} search
+ * @property {(id:number) => Promise<{blob:Blob, fileName:string}>} pdf
  * @property {(id:number) => Promise<object>} getDetail
  *
  * @typedef {Object} AuthGateway
