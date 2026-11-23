@@ -20,10 +20,18 @@ internal class LoginInteractor(IUserDirectory directory, ILoginOutputPort output
     public async Task Handle(LoginDto dto, CancellationToken ct = default)
     {
         string login = (dto.Login ?? "").Trim();
-        if (login.Length == 0 || string.IsNullOrEmpty(dto.Password))
-            throw new ValidationException("login", "Ingrese su correo y su contraseña.");
-        if (login.Length > 100 || dto.Password.Length > 200)
-            throw new ValidationException("login", "Las credenciales superan la longitud permitida.");
+        var errors = new List<ValidationError>();
+        if (login.Length == 0)
+            errors.Add(new("login", "Ingrese su correo."));
+        else if (login.Length > TextRules.EmailMaxLength)
+            errors.Add(new("login", $"El correo admite como máximo {TextRules.EmailMaxLength} caracteres."));
+        else if (!TextRules.IsEmail(login))
+            errors.Add(new("login", "Ingrese un correo válido, por ejemplo ana@empresa.com."));
+        if (string.IsNullOrEmpty(dto.Password))
+            errors.Add(new("password", "Ingrese su contraseña."));
+        else if (dto.Password.Length > TextRules.PasswordMaxLength)
+            errors.Add(new("password", $"La contraseña admite como máximo {TextRules.PasswordMaxLength} caracteres."));
+        if (errors.Count > 0) throw new ValidationException(errors);
 
         var user = await directory.Authenticate(login, dto.Password, ct)
             ?? throw new AuthenticationFailedException("Correo o contraseña incorrectos, o la cuenta está desactivada.");
