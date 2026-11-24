@@ -311,3 +311,16 @@ En **Vender**, el botón **Guardar sin cobrar** deja la venta como orden en **bo
 Desde su detalle se puede **Cobrar** (elige método de pago y efectivo) o **Cancelar venta**. Odoo solo permite cancelar órdenes en borrador;
 una orden ya pagada no se puede cancelar. El cajero gestiona las suyas y el administrador todas. Filtro **Pendientes** en el historial.
 API: `POST /api/sales/pending`, `POST /api/sales/pending/{id}/pay`, `POST /api/sales/pending/{id}/cancel`.
+
+## Estados de una venta: qué puede hacer el administrador
+Las transiciones respetan las reglas de Odoo; el POS nunca fuerza un estado.
+
+| Estado | Cómo se llega | Qué se puede hacer desde el POS |
+|---|---|---|
+| Pendiente (borrador) | «Guardar sin cobrar» | Cobrar, o Cancelar (cajero dueño o administrador) |
+| Pagada | Cobro | **Generar factura** (solo administrador, con cliente) |
+| Contabilizada | **Cerrar caja** (Administración → Cajas) | Generar factura (solo administrador) |
+| Facturada | Generar factura | Solo consulta |
+| Cancelada | Cancelar una venta pendiente | Solo consulta |
+
+Una venta ya cobrada no se puede cancelar (Odoo lo prohíbe): se corrige con una devolución. Cerrar una caja exige que no tenga ventas pendientes; abrirla de nuevo permite vender otra vez.

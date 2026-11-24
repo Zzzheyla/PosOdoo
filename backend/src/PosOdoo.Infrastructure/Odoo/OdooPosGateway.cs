@@ -310,6 +310,15 @@ public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> option
     }
 
     /// <summary>Cancela una orden en borrador. Odoo no permite cancelar una ya pagada (devuelve error).</summary>
+    public async Task<string?> InvoiceSale(int orderId, CancellationToken ct = default)
+    {
+        await client.Call("pos.order", "action_pos_order_invoice", new { ids = new[] { orderId } }, ct, TimeSpan.FromSeconds(60));
+        var rows = await client.Call("pos.order", "read", new { ids = new[] { orderId }, fields = new[] { "account_move" } }, ct);
+        var move = rows.EnumerateArray().FirstOrDefault().GetMany2One("account_move");
+        // Odoo devuelve "POSS/2026/00003 (Customer invoice from …)": se deja solo el número.
+        return move.Id > 0 ? move.Name.Split(" (")[0].Trim() : null;
+    }
+
     public async Task<string> CancelPendingSale(int orderId, CancellationToken ct = default)
     {
         await client.Call("pos.order", "write", new { ids = new[] { orderId }, vals = new { state = "cancel" } }, ct);

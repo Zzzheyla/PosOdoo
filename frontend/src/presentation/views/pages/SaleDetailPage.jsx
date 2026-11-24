@@ -4,6 +4,8 @@ import { PdfMessages } from '../../../resources/messages'
 import { formatMoney } from '../../../domain/money'
 import { ORDER_STATE_BADGES, ORDER_STATE_LABELS, formatDate } from '../../resources/stateLabels'
 import { useDependencies } from '../../../ioc/DependencyContext'
+import { useAuth } from '../../viewmodels/AuthContext'
+import { Roles } from '../../../application/usecases/authentication'
 import { useSaleDetail } from '../../viewmodels/useSalesHistory'
 import ConfirmDialog from '../components/ConfirmDialog'
 import PayPendingDialog from '../components/PayPendingDialog'
@@ -14,11 +16,14 @@ export default function SaleDetailPage() {
   const { id } = useParams()
   const { status, data, error, reload } = useSaleDetail(Number(id))
   const { pendingSales, loadSaleSetup } = useDependencies()
+  const { user } = useAuth()
+  const [invoicing, setInvoicing] = useState(false)
   const [pdfSale, setPdfSale] = useState(null)
   const [paying, setPaying] = useState(null) // { session }
   const [cancelling, setCancelling] = useState(false)
   const [action, setAction] = useState({ busy: false, error: null, notice: null })
   const isPending = status === 'ready' && data.header.state === 'draft'
+  const canInvoice = status === 'ready' && user?.role === Roles.Manager && ['paid', 'done'].includes(data.header.state)
   // Descuento total = lo que costaban las líneas sin descuento menos lo que se cobró por ellas.
   const gross = status === 'ready' ? data.lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0) : 0
   const discount = status === 'ready' ? Math.round((gross - data.lines.reduce((sum, l) => sum + l.subtotal, 0)) * 100) / 100 : 0
@@ -40,6 +45,17 @@ export default function SaleDetailPage() {
     setPaying(null)
     setAction({ busy: false, error: null, notice: `Venta cobrada: ${result.orderName}. Cambio a entregar: ${formatMoney(result.change)}.` })
     reload()
+  }
+  const invoice = async () => {
+    setInvoicing(false)
+    setAction({ busy: true, error: null, notice: null })
+    try {
+      const result = await pendingSales.invoice(data.header.id)
+      setAction({ busy: false, error: null, notice: `Factura generada: ${result.invoiceName}.` })
+      reload()
+    } catch (error) {
+      setAction({ busy: false, error, notice: null })
+    }
   }
   const cancel = async () => {
     setCancelling(false)
@@ -93,6 +109,13 @@ export default function SaleDetailPage() {
                     </button>
                     <button type="button" className="btn btn-outline-danger" onClick={() => setCancelling(true)} disabled={action.busy}>
                       <i className="bi bi-x-circle me-1" />Cancelar venta
+                    </button>
+                  </div>
+                )}
+                {canInvoice && (
+                  <div className="mb-2">
+                    <button type="button" className="btn btn-outline-primary" onClick={() => setInvoicing(true)} disabled={action.busy}>
+                      {action.busy ? <span className="spinner-border spinner-border-sm me-1" /> : <i className="bi bi-file-earmark-text me-1" />}Generar factura
                     </button>
                   </div>
                 )}
@@ -155,6 +178,10 @@ export default function SaleDetailPage() {
       </div>
       <SalePdfDialog sale={pdfSale} onClose={() => setPdfSale(null)} />
       <PayPendingDialog show={!!paying} total={data?.header.total ?? 0} session={paying?.session} onPay={pay} onClose={() => setPaying(null)} />
+      <ConfirmDialog show={invoicing} title="Generar factura"
+        message={`¿Generar la factura de la venta ${data?.header.name ?? ''}? Se crea en Odoo a nombre de ${data?.header.customerName ?? 'el cliente'} y la venta pasará a Facturada.`}
+        confirmText="Generar factura" confirmIcon="bi-file-earmark-text" confirmVariant="primary" cancelText="Volver"
+        onConfirm={invoice} onCancel={() => setInvoicing(false)} />
       <ConfirmDialog show={cancelling} title="Cancelar venta pendiente"
         message={`¿Cancelar la venta ${data?.header.name ?? ''}? Quedará como Cancelada y ya no se podrá cobrar.`}
         confirmText="Cancelar venta" confirmIcon="bi-x-circle" cancelText="Volver"

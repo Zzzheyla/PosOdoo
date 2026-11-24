@@ -106,6 +106,15 @@ public class FakePosErpGateway : IPosErpGateway
         return Task.FromResult(Saved[payment.Uuid] = current with { State = "paid", AmountPaid = payment.AmountReceived - payment.Change, AmountReturn = payment.Change });
     }
 
+    public List<int> Invoiced { get; } = [];
+    public Task<string?> InvoiceSale(int orderId, CancellationToken ct = default)
+    {
+        var current = Saved.Values.First(s => s.Id == orderId);
+        Invoiced.Add(orderId);
+        Saved[current.Uuid] = current with { State = "invoiced" };
+        return Task.FromResult<string?>("POSS/2026/00001");
+    }
+
     public Task<string> CancelPendingSale(int orderId, CancellationToken ct = default)
     {
         var current = Saved.Values.First(s => s.Id == orderId);

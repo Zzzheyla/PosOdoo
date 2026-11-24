@@ -14,6 +14,13 @@ public static class PendingSalesController
             .Produces<QuoteDto>()
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
+        app.MapPost("/api/sales/{id:int}/invoice", async (int id, PosOdoo.Application.UseCases.InvoiceSale.ISaleInvoiceService service, CancellationToken ct) =>
+                Results.Ok(await service.Invoice(id, ct)))
+            .RequireAuthorization(PosOdoo.WebApi.Security.PosClaims.ManagerPolicy).WithTags("Ventas")
+            .WithSummary("Generar la factura de una venta cobrada (solo administrador)")
+            .Produces<PosOdoo.Application.UseCases.InvoiceSale.InvoiceDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
         var group = app.MapGroup("/api/sales/pending").WithTags("Ventas pendientes").RequireAuthorization();
 
         group.MapPost("", async (SavePendingRequest request, IPendingSaleService service, CancellationToken ct) =>

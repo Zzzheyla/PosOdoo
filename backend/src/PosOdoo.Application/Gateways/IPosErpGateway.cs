@@ -23,6 +23,8 @@ public interface IPosErpGateway
     /// <summary>Cobra una orden en borrador existente y devuelve la orden leída desde Odoo.</summary>
     Task<ErpSaleRecord> PayPendingSale(PendingSalePayment payment, CancellationToken ct = default);
     /// <summary>Cancela una orden en borrador y devuelve su estado real en Odoo.</summary>
+    /// <summary>Genera la factura de una orden cobrada; devuelve el número de la factura (null si Odoo no la creó).</summary>
+    Task<string?> InvoiceSale(int orderId, CancellationToken ct = default);
     Task<string> CancelPendingSale(int orderId, CancellationToken ct = default);
     Task<SalesPage> SearchSales(int offset, int limit, SalesQuery query, CancellationToken ct = default);
     Task<ErpSaleDetail?> GetSaleDetail(int id, CancellationToken ct = default);

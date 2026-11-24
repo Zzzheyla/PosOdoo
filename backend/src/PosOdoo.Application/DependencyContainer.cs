@@ -42,6 +42,7 @@ public static class ApplicationDependencyContainer
 
         services.AddScoped<AccountStatusChecker>();
         services.AddScoped<PosOdoo.Application.UseCases.PendingSales.ISaleQuoteService, PosOdoo.Application.UseCases.PendingSales.SaleQuoteService>();
+        services.AddScoped<PosOdoo.Application.UseCases.InvoiceSale.ISaleInvoiceService, PosOdoo.Application.UseCases.InvoiceSale.SaleInvoiceService>();
         services.AddScoped<PosOdoo.Application.UseCases.PendingSales.IPendingSaleService, PosOdoo.Application.UseCases.PendingSales.PendingSaleService>();
         services.AddSingleton<RegisterSaleValidator>();
         services.AddScoped<DiscountPolicyCatalog>();
