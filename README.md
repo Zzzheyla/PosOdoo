@@ -111,6 +111,8 @@ En `http://localhost:8069`:
    **Cajas registradoras.** Cada cajero vende en la caja que tiene asignada; clientes y productos son compartidos y el administrador ve las órdenes de todas las cajas.
    Se crean con `.\scripts\instalar-cajas.ps1`: Carlos → **Caja 1**, María Sánchez (`maria@posodoo.local` / `maria12345`) → **Caja 2**, Ana → **Caja 3**.
    Para reasignar: Odoo → Punto de venta → Configuración → Cajas → abrir la caja → campo **Cajeros asignados**. Al quitarle la caja a un usuario, su siguiente venta se rechaza ("No tiene una caja asignada") y al volver a entrar no tiene caja.
+
+   **Panel de administración (solo rol Administrador).** En el POS, menú **Administración**: crear usuarios, cambiar su rol, bloquear/activar y asignarlos a una caja; ver las cajas; buscar productos, crear productos nuevos (IVA 15 %) y ajustar su stock. Hace lo mismo que Odoo, pero desde el POS. Para que funcione, `instalar-cajas.ps1` da a la clave de integración los permisos de Odoo necesarios (Derechos de acceso, Productos/Crear, Inventario/Administrador). Un cambio de rol exige que la persona vuelva a iniciar sesión; un bloqueo se aplica en unos 15 segundos.
 7. Entrar como **Integración POS** → Mi perfil → Seguridad de la cuenta → **Nueva clave API** (1 mes). Guardarla en `Escritorio\odoo-api-key.txt` (fuera del repositorio).
 8. Punto de venta → **Abrir caja registradora**.
 
