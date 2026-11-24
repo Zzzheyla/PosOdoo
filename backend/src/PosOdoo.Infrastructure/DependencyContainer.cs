@@ -33,6 +33,7 @@ public static class InfrastructureDependencyContainer
 
         services.AddScoped<IPosErpGateway, OdooPosGateway>();
         services.AddScoped<PosOdoo.Application.Admin.IAdminGateway, OdooAdminGateway>();
+        services.AddScoped<PosOdoo.Application.Admin.IProductAdminGateway, OdooProductAdminGateway>();
         services.AddSingleton<ISalePdfGenerator, SalePdfGenerator>();
         services.AddSingleton<IIdempotencyStore, InMemoryIdempotencyStore>();
         return services;

@@ -48,6 +48,25 @@ public static class AdminController
                 Results.Ok(await service.ListCajas(ct)))
             .WithSummary("Listar las cajas con sus cajeros")
             .Produces<IReadOnlyList<AdminCajaDto>>();
+
+        admin.MapGet("/products", async (string? text, ProductAdminService service, CancellationToken ct) =>
+                Results.Ok(await service.Search(text, ct)))
+            .WithSummary("Buscar productos por nombre o código (mínimo 2 caracteres)")
+            .Produces<IReadOnlyList<AdminProductDto>>();
+
+        admin.MapPost("/products", async (CreateProductRequest request, ProductAdminService service, CancellationToken ct) =>
+            {
+                int id = await service.Create(request, ct);
+                return Results.Created($"/api/admin/products/{id}", new { id });
+            })
+            .WithSummary("Crear un producto vendible en el POS, con IVA y stock inicial opcional")
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
+        admin.MapPut("/products/{id:int}/stock", async (int id, SetStockRequest request, ProductAdminService service, CancellationToken ct) =>
+                Results.Ok(await service.SetStock(id, request, ct)))
+            .WithSummary("Dejar el stock de un producto en una cantidad (ajuste de inventario)")
+            .Produces<AdminProductDto>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
         return app;
     }
 }

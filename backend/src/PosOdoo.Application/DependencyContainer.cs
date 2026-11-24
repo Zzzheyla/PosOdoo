@@ -37,6 +37,7 @@ public static class ApplicationDependencyContainer
         services.AddScoped<IGetCashiersInputPort, GetCashiersInteractor>();
         services.AddScoped<IFindCustomerInputPort, FindCustomerInteractor>();
         services.AddScoped<PosOdoo.Application.Admin.UserAdminService>();
+        services.AddScoped<PosOdoo.Application.Admin.ProductAdminService>();
 
         services.AddScoped<AccountStatusChecker>();
         services.AddSingleton<RegisterSaleValidator>();
