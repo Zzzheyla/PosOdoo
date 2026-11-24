@@ -18,7 +18,7 @@ public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> option
 
     static readonly string[] OrderFields =
         ["id", "name", "pos_reference", "uuid", "state", "date_order", "amount_tax", "amount_total", "amount_paid",
-         "amount_return", "session_id", "user_id", "partner_id", "config_id"];
+         "amount_return", "session_id", "user_id", "partner_id", "config_id", "account_move"];
 
     static readonly string[] PartnerFields = ["id", "name", "vat", "email"];
 
@@ -277,8 +277,20 @@ public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> option
             : [new object[] { "config_id", "in", await GetConfigIds(ct) }];
         if (query.CashierUserId is int cashier)
             domain.Add(new object[] { "user_id", "=", cashier });
+        // En Odoo 20 facturar NO cambia state a "invoiced": solo enlaza la factura (account_move). Por eso "Facturada" se deriva de ese campo.
         if (query.State is string state)
-            domain.Add(new object[] { "state", "=", state });
+        {
+            if (state == "invoiced")
+            {
+                domain.Add(new object[] { "account_move", "!=", false });
+                domain.Add(new object[] { "state", "!=", "cancel" });
+            }
+            else
+            {
+                domain.Add(new object[] { "state", "=", state });
+                if (state is "paid" or "done") domain.Add(new object[] { "account_move", "=", false });
+            }
+        }
         if (query.FromUtc is DateTime from)
             domain.Add(new object[] { "date_order", ">=", from.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) });
 
@@ -414,6 +426,10 @@ public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> option
     static ErpCustomer MapPartner(JsonElement p) =>
         new(p.GetInt("id"), p.GetText("name") ?? "", p.GetText("vat"), p.GetText("email"));
 
+    /// <summary>Estado que ve el usuario: una orden no cancelada con factura es "invoiced".</summary>
+    internal static string DisplayState(string state, bool hasInvoice) =>
+        hasInvoice && state is "paid" or "done" ? "invoiced" : state;
+
     static ErpSaleRecord MapOrder(JsonElement o)
     {
         var cashier = o.GetMany2One("user_id");
@@ -423,7 +439,7 @@ public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> option
             o.GetText("name") ?? "",
             o.GetText("pos_reference") ?? "",
             o.GetText("uuid") ?? "",
-            o.GetText("state") ?? "",
+            DisplayState(o.GetText("state") ?? "", o.GetMany2One("account_move").Id > 0),
             o.GetUtcDate("date_order"),
             o.GetDecimal("amount_tax"),
             o.GetDecimal("amount_total"),
