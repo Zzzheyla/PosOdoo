@@ -187,11 +187,14 @@ if ($SinIniciar) {
   & (Join-Path $PSScriptRoot "iniciar-frontend.ps1")
 }
 
+Paso 11 "Crear las cajas y asignar cajeros"
+& (Join-Path $PSScriptRoot "instalar-cajas.ps1") -BaseDatos $BaseDatos
+
 Write-Host ""
 Write-Host "==================== LISTO ====================" -ForegroundColor Green
 Write-Host " POS (frontend):  http://localhost:5173"
 Write-Host "   Administradora: $loginAna / $ClaveAna   (ve todas las ventas)"
-Write-Host "   Cajero:         $loginCarlos / $ClaveCarlos   (vende y ve solo las suyas)"
+Write-Host "   Cajero:         $loginCarlos / $ClaveCarlos   (Caja 1; maria@posodoo.local / maria12345 -> Caja 2)"
 Write-Host " API + Swagger:   http://localhost:5080/swagger"
 Write-Host " Odoo:            http://localhost:8069   (admin / $ClaveAdminOdoo, base $BaseDatos)"
 Write-Host " Logs:            .tmp\backend.log, .tmp\frontend.log"
