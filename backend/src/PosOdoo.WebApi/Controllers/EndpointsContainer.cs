@@ -11,6 +11,7 @@ public static class EndpointsContainer
         app.UseSalesController();
         app.UseCustomersController();
         app.UseCashiersController();
+        app.UseAdminController();
         return app;
     }
 }

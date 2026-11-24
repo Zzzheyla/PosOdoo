@@ -32,6 +32,7 @@ public static class InfrastructureDependencyContainer
         }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { UseCookies = false });
 
         services.AddScoped<IPosErpGateway, OdooPosGateway>();
+        services.AddScoped<PosOdoo.Application.Admin.IAdminGateway, OdooAdminGateway>();
         services.AddSingleton<ISalePdfGenerator, SalePdfGenerator>();
         services.AddSingleton<IIdempotencyStore, InMemoryIdempotencyStore>();
         return services;

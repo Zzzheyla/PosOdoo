@@ -1,0 +1,14 @@
+namespace PosOdoo.Application.Admin;
+
+/// <summary>Usuario interno de Odoo tal como lo ve el administrador. Role es null si no tiene acceso al POS.</summary>
+public record AdminUserDto(int Id, string Name, string Login, string? Role, bool Active, int? CajaId, string? CajaName);
+
+public record AdminCajaDto(int Id, string Name, IReadOnlyList<string> Cashiers);
+
+public record CreateUserRequest(string? Name, string? Login, string? Password, string? Role, int? CajaId);
+
+public record SetRoleRequest(string? Role);
+
+public record SetActiveRequest(bool Active);
+
+public record AssignCajaRequest(int? CajaId);

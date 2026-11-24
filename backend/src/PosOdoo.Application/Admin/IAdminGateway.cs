@@ -1,0 +1,17 @@
+using PosOdoo.Application.Security;
+
+namespace PosOdoo.Application.Admin;
+
+/// <summary>Puerto hacia Odoo para las tareas del administrador (usuarios y cajas).</summary>
+public interface IAdminGateway
+{
+    Task<IReadOnlyList<AdminUserDto>> ListUsers(CancellationToken ct = default);
+    Task<IReadOnlyList<AdminCajaDto>> ListCajas(CancellationToken ct = default);
+    Task<bool> LoginExists(string login, CancellationToken ct = default);
+    Task<bool> CajaExists(int cajaId, CancellationToken ct = default);
+    Task<int> CreateUser(string name, string login, string password, PosRole role, CancellationToken ct = default);
+    Task SetRole(int userId, PosRole role, CancellationToken ct = default);
+    Task SetActive(int userId, bool active, CancellationToken ct = default);
+    /// <summary>Deja al usuario en una sola caja (o sin caja si cajaId es null).</summary>
+    Task AssignCaja(int userId, int? cajaId, CancellationToken ct = default);
+}
