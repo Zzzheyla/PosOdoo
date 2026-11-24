@@ -1,0 +1,11 @@
+/** Administración (solo rol Administrador): usuarios, roles, bloqueo y cajas. */
+export function createAdminGateway(http) {
+  return {
+    users: () => http.request('GET', '/api/admin/users'),
+    cajas: () => http.request('GET', '/api/admin/cajas'),
+    createUser: (body) => http.request('POST', '/api/admin/users', { body }),
+    setRole: (id, role) => http.request('PUT', `/api/admin/users/${id}/role`, { body: { role } }),
+    setActive: (id, active) => http.request('PUT', `/api/admin/users/${id}/active`, { body: { active } }),
+    assignCaja: (id, cajaId) => http.request('PUT', `/api/admin/users/${id}/caja`, { body: { cajaId } }),
+  }
+}

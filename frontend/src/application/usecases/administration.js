@@ -1,0 +1,27 @@
+import { userValidator } from '../../validation/validators/userValidator'
+import { ErrorKind, OperationError } from '../OperationError'
+
+/** Tareas del administrador. Valida en el cliente con las mismas reglas de la API antes de enviar. */
+export function createAdministration({ adminGateway }) {
+  return {
+    users: () => adminGateway.users(),
+    cajas: () => adminGateway.cajas(),
+    async createUser(form) {
+      const result = userValidator.validate(form)
+      if (!result.isValid) {
+        throw new OperationError({ kind: ErrorKind.Validation, message: result.errors[0].message,
+          fieldErrors: { form: result.errors.map((e) => e.message) } })
+      }
+      return adminGateway.createUser({
+        name: form.name.trim(),
+        login: form.login.trim().toLowerCase(),
+        password: form.password,
+        role: form.role,
+        cajaId: form.role === 'Cajero' && form.cajaId ? Number(form.cajaId) : null,
+      })
+    },
+    setRole: (id, role) => adminGateway.setRole(id, role),
+    setActive: (id, active) => adminGateway.setActive(id, active),
+    assignCaja: (id, cajaId) => adminGateway.assignCaja(id, cajaId),
+  }
+}

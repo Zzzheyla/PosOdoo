@@ -6,6 +6,7 @@ export const Limits = Object.freeze({
   emailMax: 50,
   emailLocalPartMax: 30,
   passwordMax: 50,
+  passwordMin: 8,
   nameMin: 3,
   nameMax: 100,
   searchMax: 60,
