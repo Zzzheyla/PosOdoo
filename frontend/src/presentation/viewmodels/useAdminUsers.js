@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AdminMessages } from '../../resources/messages'
 import { useDependencies } from '../../ioc/DependencyContext'
+import { sameData, useAutoRefresh } from './useAutoRefresh'
 
 /** Usuarios y cajas del panel de administración. Cada cambio recarga la lista para mostrar lo que quedó en Odoo. */
 export function useAdminUsers() {
@@ -11,17 +12,25 @@ export function useAdminUsers() {
   const [actionError, setActionError] = useState(null)
   const seq = useRef(0)
 
-  const load = useCallback(async () => {
+  const busy = useRef(false)
+
+  /** `silent`: actualización en segundo plano; no cambia nada si los datos son iguales ni muestra errores de red. */
+  const load = useCallback(async ({ silent = false } = {}) => {
+    if (silent && busy.current) return
     const current = ++seq.current
     try {
       const [users, cajas] = await Promise.all([administration.users(), administration.cajas()])
-      if (current === seq.current) setState({ status: 'ready', users, cajas, error: null })
+      if (current !== seq.current) return
+      setState((s) => (silent && s.status === 'ready' && sameData([s.users, s.cajas], [users, cajas])
+        ? s : { status: 'ready', users, cajas, error: null }))
     } catch (error) {
-      if (current === seq.current) setState({ status: 'error', users: [], cajas: [], error })
+      if (current === seq.current && !silent) setState({ status: 'error', users: [], cajas: [], error })
     }
   }, [administration])
 
   useEffect(() => { load() }, [load])
+  useEffect(() => { busy.current = busyId !== null }, [busyId])
+  useAutoRefresh(() => load({ silent: true }))
 
   /** Ejecuta un cambio sobre un usuario; devuelve true si salió bien. */
   const run = useCallback(async (userId, action, successText) => {

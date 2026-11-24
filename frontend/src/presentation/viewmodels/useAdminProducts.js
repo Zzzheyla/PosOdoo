@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ProductAdminMessages as M } from '../../resources/messages'
 import { useDependencies } from '../../ioc/DependencyContext'
+import { sameData, useAutoRefresh } from './useAutoRefresh'
 
 /** Lista inicial (50 productos) y búsqueda de productos al escribir (300 ms), alta de productos y ajuste de stock. */
 export function useAdminProducts() {
@@ -16,14 +17,15 @@ export function useAdminProducts() {
 
   useEffect(() => { listCategories().then(setCategories).catch(() => setCategories([])) }, [listCategories])
 
-  const search = useCallback(async (q) => {
+  const search = useCallback(async (q, { silent = false } = {}) => {
     const current = ++seq.current
-    setState((s) => ({ ...s, status: 'loading', error: null }))
+    if (!silent) setState((s) => ({ ...s, status: 'loading', error: null }))
     try {
       const items = await administration.searchProducts(q)
-      if (current === seq.current) setState({ status: 'ready', items, error: null })
+      if (current !== seq.current) return
+      setState((s) => (silent && s.status === 'ready' && sameData(s.items, items) ? s : { status: 'ready', items, error: null }))
     } catch (error) {
-      if (current === seq.current) setState({ status: 'error', items: [], error })
+      if (current === seq.current && !silent) setState({ status: 'error', items: [], error })
     }
   }, [administration])
 
@@ -31,6 +33,9 @@ export function useAdminProducts() {
     const id = setTimeout(() => search(query), 300)
     return () => clearTimeout(id)
   }, [query, search])
+
+  // Segundo plano: refresca la búsqueda actual, salvo mientras se guarda un cambio o se está cargando.
+  useAutoRefresh(() => { if (busyId === null && state.status === 'ready') search(query, { silent: true }) })
 
   const createProduct = useCallback(async (form) => {
     await administration.createProduct(form)

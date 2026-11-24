@@ -299,3 +299,8 @@ electrónica del SRI (fuera del alcance, sección 12 del enunciado); por eso el 
 Cajeros y administradores tienen la pantalla **Mi perfil** (clic en su nombre en la barra superior) para cambiar su nombre,
 su correo de acceso y su contraseña. Siempre se pide la contraseña actual; al guardar se cierra la sesión para entrar con los datos nuevos.
 El administrador solo puede cambiar la contraseña de **cajeros** desde Administración → Usuarios; la de otro administrador no.
+
+## Actualización automática
+
+El historial de ventas y el panel de administración (usuarios, cajas y productos) consultan la API cada 8 segundos y al volver a la pestaña.
+Es silencioso: sin spinner y solo se repinta si algo cambió, así que lo que se modifique en Odoo aparece sin pulsar F5.

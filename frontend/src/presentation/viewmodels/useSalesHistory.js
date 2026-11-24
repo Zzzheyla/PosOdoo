@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useDependencies } from '../../ioc/DependencyContext'
 import { useAuth } from './AuthContext'
+import { sameData, useAutoRefresh } from './useAutoRefresh'
 
 /** Campos de texto de los filtros segmentados: uno por columna, se aplican 300 ms después de la última tecla. */
 export const TEXT_FILTERS = ['number', 'customer', 'identification']
@@ -34,9 +35,16 @@ export function useSalesHistory(pageSize = 10) {
     return () => clearTimeout(id)
   }, [filters, applied])
 
-  const load = useCallback(async () => {
+  const loading = useRef(true)
+
+  /** `silent`: actualización en segundo plano; sin spinner, no pisa errores ni datos iguales. */
+  const load = useCallback(async ({ silent = false } = {}) => {
+    if (silent && loading.current) return
     const current = ++seq.current
-    setState((s) => ({ ...s, status: 'loading', error: null }))
+    if (!silent) {
+      loading.current = true
+      setState((s) => ({ ...s, status: 'loading', error: null }))
+    }
     try {
       const data = await salesHistory.list({
         page,
@@ -47,15 +55,21 @@ export function useSalesHistory(pageSize = 10) {
         period: filters.period,
         ...applied,
       })
-      if (current === seq.current) setState({ status: 'ready', data, error: null })
+      if (current !== seq.current) return
+      loading.current = false
+      setState((s) => (silent && s.status === 'ready' && sameData(s.data, data) ? s : { status: 'ready', data, error: null }))
     } catch (error) {
-      if (current === seq.current) setState({ status: 'error', data: null, error })
+      if (current !== seq.current || silent) return
+      loading.current = false
+      setState({ status: 'error', data: null, error })
     }
   }, [salesHistory, page, pageSize, isManager, filters.cashierId, filters.registerId, filters.state, filters.period, applied])
 
   useEffect(() => {
     load()
   }, [load])
+
+  useAutoRefresh(() => load({ silent: true }))
 
   // Solo el administrador puede filtrar por cajero.
   useEffect(() => {
