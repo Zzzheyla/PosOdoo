@@ -100,3 +100,24 @@ export const AdminMessages = Object.freeze({
   ConfirmCaja: (name, caja) => `¿Asignar a «${name}» a ${caja}? Dejará de vender en su caja actual.`,
   ConfirmNoCaja: (name) => `¿Quitarle la caja a «${name}»? No podrá registrar ventas hasta que le asigne otra.`,
 })
+
+export const ProductAdminMessages = Object.freeze({
+  NameRequired: 'Ingrese el nombre del producto.',
+  NameTooShort: `El nombre debe tener al menos ${Limits.nameMin} caracteres.`,
+  NameInvalid: 'El nombre solo admite letras y espacios.',
+  NameRepeated: 'El nombre no puede repetir la misma letra 4 veces seguidas.',
+  CodeRequired: 'Ingrese el código del producto.',
+  CodeInvalid: 'El código solo admite letras, números y / _ -.',
+  BarcodeInvalid: 'El código de barras solo admite números.',
+  PriceRequired: 'Ingrese el precio.',
+  PriceInvalid: 'Ingrese el precio con punto decimal y hasta 2 decimales, por ejemplo 12.50.',
+  PriceZero: 'El precio debe ser mayor que cero.',
+  PriceTooHigh: `El precio no puede superar $${n(Limits.priceMax)}.`,
+  StockInvalid: 'El stock debe ser un número entero.',
+  StockTooHigh: `El stock no puede superar ${n(Limits.stockMax)} unidades.`,
+  Created: (name) => `Producto «${name}» creado con IVA 15 %. Ya aparece en el catálogo de venta.`,
+  StockSaved: (name, qty) => `Stock de «${name}» actualizado: ${qty} unidad${Number(qty) === 1 ? '' : 'es'}.`,
+  ConfirmStockTitle: 'Ajustar stock',
+  ConfirmStock: (name, from, to) => `¿Cambiar el stock de «${name}» de ${from} a ${to} unidades? Odoo registrará un ajuste de inventario.`,
+  SearchHint: 'Escriba al menos 2 letras del nombre o del código para buscar.',
+})

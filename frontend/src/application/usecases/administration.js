@@ -1,3 +1,4 @@
+import { productValidator } from '../../validation/validators/productValidator'
 import { userValidator } from '../../validation/validators/userValidator'
 import { ErrorKind, OperationError } from '../OperationError'
 
@@ -20,6 +21,23 @@ export function createAdministration({ adminGateway }) {
         cajaId: form.role === 'Cajero' && form.cajaId ? Number(form.cajaId) : null,
       })
     },
+    searchProducts: (text) => adminGateway.searchProducts(text),
+    async createProduct(form) {
+      const result = productValidator.validate(form)
+      if (!result.isValid) {
+        throw new OperationError({ kind: ErrorKind.Validation, message: result.errors[0].message,
+          fieldErrors: { form: result.errors.map((e) => e.message) } })
+      }
+      return adminGateway.createProduct({
+        name: form.name.trim().replace(/\s+/g, ' '),
+        code: form.code.trim().toUpperCase(),
+        barcode: form.barcode.trim() || null,
+        price: Number(form.price),
+        categoryId: form.categoryId ? Number(form.categoryId) : null,
+        initialStock: form.initialStock === '' ? null : Number(form.initialStock),
+      })
+    },
+    setStock: (id, quantity) => adminGateway.setStock(id, Number(quantity)),
     setRole: (id, role) => adminGateway.setRole(id, role),
     setActive: (id, active) => adminGateway.setActive(id, active),
     assignCaja: (id, cajaId) => adminGateway.assignCaja(id, cajaId),
