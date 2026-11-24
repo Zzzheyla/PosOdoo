@@ -45,5 +45,7 @@ export function createPendingSales({ salesGateway }) {
     cancel: (id) => salesGateway.cancelPending(id),
     /** Genera la factura de una venta cobrada (solo administrador). */
     invoice: (id) => salesGateway.invoice(id),
+    invoiceStatus: (id) => salesGateway.invoiceStatus(id),
+    changeInvoice: (id, action) => salesGateway.changeInvoice(id, action),
   }
 }

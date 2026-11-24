@@ -320,7 +320,19 @@ Las transiciones respetan las reglas de Odoo; el POS nunca fuerza un estado.
 | Pendiente (borrador) | «Guardar sin cobrar» | Cobrar, o Cancelar (cajero dueño o administrador) |
 | Pagada | Cobro | **Generar factura** (solo administrador, con cliente) |
 | Contabilizada | **Cerrar caja** (Administración → Cajas) | Generar factura (solo administrador) |
-| Facturada | Generar factura | Solo consulta |
+| Facturada | Generar factura | Ver la factura y cambiar su estado según Odoo (ver abajo) |
 | Cancelada | Cancelar una venta pendiente | Solo consulta |
 
 Una venta ya cobrada no se puede cancelar (Odoo lo prohíbe): se corrige con una devolución. Cerrar una caja exige que no tenga ventas pendientes; abrirla de nuevo permite vender otra vez.
+
+### Estado de la factura (igual que en Odoo)
+En el detalle de una venta Facturada el administrador ve la factura y solo las acciones que Odoo permite:
+
+| Factura | Acciones |
+|---|---|
+| Borrador | Publicar, Cancelar factura |
+| Publicada sin pagar | Restablecer a borrador (solo si la caja de la venta ya está cerrada) |
+| Cancelada | Restablecer a borrador |
+| Publicada y pagada | Ninguna (Odoo no la deja tocar; se corrige con una devolución) |
+
+Las facturas que genera el POS nacen Publicadas y Pagadas, por eso normalmente quedan bloqueadas.

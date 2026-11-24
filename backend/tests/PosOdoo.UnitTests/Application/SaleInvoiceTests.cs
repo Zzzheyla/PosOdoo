@@ -45,6 +45,28 @@ public class SaleInvoiceTests
     }
 
     [Fact]
+    public async Task Una_factura_pagada_no_se_modifica_pero_una_sin_pagar_si_sigue_las_reglas()
+    {
+        int id = await PaidOrder(true);
+        var service = new SaleInvoiceService(gateway, FakeCurrentUser.Manager(6));
+        await service.Invoice(id);
+        var status = await service.GetStatus(id);
+        Assert.True(status.HasInvoice);
+        Assert.Empty(status.Actions); // pagada: Odoo no deja tocarla
+        await Assert.ThrowsAsync<ValidationException>(() => service.Change(id, "cancel"));
+        Assert.Empty((await new SaleInvoiceService(gateway, FakeCurrentUser.Cashier()).GetStatus(id)).Actions);
+
+        gateway.Invoices[id] = gateway.Invoices[id] with { PaymentState = "not_paid" }; // como una factura de Odoo sin pagar
+        Assert.Equal("draft", string.Join(",", (await service.GetStatus(id)).Actions));
+        Assert.Equal("draft", (await service.Change(id, "draft")).State);
+        await Assert.ThrowsAsync<ValidationException>(() => service.Change(id, "draft")); // ya está en borrador
+        Assert.Equal("posted", (await service.Change(id, "post")).State);
+        gateway.Invoices[id] = gateway.Invoices[id] with { SessionClosed = false }; // la caja sigue abierta
+        await Assert.ThrowsAsync<ValidationException>(() => service.Change(id, "draft"));
+        await Assert.ThrowsAsync<ForbiddenException>(() => new SaleInvoiceService(gateway, FakeCurrentUser.Cashier()).Change(id, "cancel"));
+    }
+
+    [Fact]
     public async Task No_factura_consumidor_final_pendientes_ni_canceladas_y_el_cajero_no_puede()
     {
         var service = new SaleInvoiceService(gateway, FakeCurrentUser.Manager(6));
@@ -59,4 +81,21 @@ public class SaleInvoiceTests
         await Assert.ThrowsAsync<ForbiddenException>(() => new SaleInvoiceService(gateway, FakeCurrentUser.Cashier()).Invoice(paid));
         Assert.Empty(gateway.Invoiced);
     }
+}
+
+public class InvoiceStateRulesTests
+{
+    [Theory]
+    [InlineData("draft", "not_paid", "post,cancel")]
+    [InlineData("posted", "not_paid", "draft")]
+    [InlineData("posted", "partial", "draft")]
+    [InlineData("posted", "paid", "")]
+    [InlineData("posted", "in_payment", "")]
+    [InlineData("cancel", "not_paid", "draft")]
+    public void Las_acciones_permitidas_son_las_mismas_que_en_Odoo(string state, string payment, string expected) =>
+        Assert.Equal(expected, string.Join(",", InvoiceRules.AllowedActions(state, payment)));
+
+    [Fact]
+    public void Una_factura_del_POS_no_vuelve_a_borrador_con_la_sesion_abierta() =>
+        Assert.Empty(InvoiceRules.AllowedActions("posted", "not_paid", sessionClosed: false));
 }

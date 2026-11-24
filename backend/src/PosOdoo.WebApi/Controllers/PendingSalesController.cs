@@ -21,6 +21,19 @@ public static class PendingSalesController
             .Produces<PosOdoo.Application.UseCases.InvoiceSale.InvoiceDto>()
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
+        app.MapGet("/api/sales/{id:int}/invoice", async (int id, PosOdoo.Application.UseCases.InvoiceSale.ISaleInvoiceService service, CancellationToken ct) =>
+                Results.Ok(await service.GetStatus(id, ct)))
+            .RequireAuthorization().WithTags("Ventas")
+            .WithSummary("Estado de la factura de una venta y acciones que Odoo permite")
+            .Produces<PosOdoo.Application.UseCases.InvoiceSale.InvoiceStatusDto>();
+
+        app.MapPost("/api/sales/{id:int}/invoice/{action}", async (int id, string action, PosOdoo.Application.UseCases.InvoiceSale.ISaleInvoiceService service, CancellationToken ct) =>
+                Results.Ok(await service.Change(id, action, ct)))
+            .RequireAuthorization(PosOdoo.WebApi.Security.PosClaims.ManagerPolicy).WithTags("Ventas")
+            .WithSummary("Cambiar el estado de la factura (post, draft, cancel) según las reglas de Odoo")
+            .Produces<PosOdoo.Application.UseCases.InvoiceSale.InvoiceStatusDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
         var group = app.MapGroup("/api/sales/pending").WithTags("Ventas pendientes").RequireAuthorization();
 
         group.MapPost("", async (SavePendingRequest request, IPendingSaleService service, CancellationToken ct) =>

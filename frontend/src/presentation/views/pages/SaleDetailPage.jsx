@@ -10,6 +10,7 @@ import { useSaleDetail } from '../../viewmodels/useSalesHistory'
 import ConfirmDialog from '../components/ConfirmDialog'
 import PayPendingDialog from '../components/PayPendingDialog'
 import ErrorAlert from '../components/ErrorAlert'
+import InvoicePanel from '../components/InvoicePanel'
 import SalePdfDialog from '../components/SalePdfDialog'
 
 export default function SaleDetailPage() {
@@ -124,6 +125,7 @@ export default function SaleDetailPage() {
                 </span>
               </div>
             </div>
+            {data.header.state === 'invoiced' && <InvoicePanel saleId={data.header.id} refreshKey={data.header.state} />}
             <div className="table-responsive">
               <table className="table align-middle">
                 <thead className="table-light">

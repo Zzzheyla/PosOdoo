@@ -107,10 +107,21 @@ public class FakePosErpGateway : IPosErpGateway
     }
 
     public List<int> Invoiced { get; } = [];
+    public Dictionary<int, ErpInvoice> Invoices { get; } = [];
+    public Task<ErpInvoice?> GetInvoice(int orderId, CancellationToken ct = default) =>
+        Task.FromResult(Invoices.GetValueOrDefault(orderId));
+    public Task<ErpInvoice> ChangeInvoiceState(int invoiceId, string action, CancellationToken ct = default)
+    {
+        var pair = Invoices.First(i => i.Value.Id == invoiceId); int orderId = pair.Key; var current = pair.Value;
+        var next = current with { State = action switch { "post" => "posted", "draft" => "draft", _ => "cancel" } };
+        Invoices[orderId] = next;
+        return Task.FromResult(next);
+    }
     public Task<string?> InvoiceSale(int orderId, CancellationToken ct = default)
     {
         var current = Saved.Values.First(s => s.Id == orderId);
         Invoiced.Add(orderId);
+        Invoices[orderId] = new ErpInvoice(100 + orderId, "POSS/2026/00001", "posted", "paid");
         Saved[current.Uuid] = current with { State = "invoiced" };
         return Task.FromResult<string?>("POSS/2026/00001");
     }

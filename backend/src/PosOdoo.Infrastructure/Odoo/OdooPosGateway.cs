@@ -310,6 +310,34 @@ public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> option
     }
 
     /// <summary>Cancela una orden en borrador. Odoo no permite cancelar una ya pagada (devuelve error).</summary>
+    static readonly string[] InvoiceFields = ["name", "state", "payment_state"];
+
+    public async Task<ErpInvoice?> GetInvoice(int orderId, CancellationToken ct = default)
+    {
+        var rows = await client.Call("pos.order", "read", new { ids = new[] { orderId }, fields = new[] { "account_move", "session_id" } }, ct);
+        var order = rows.EnumerateArray().FirstOrDefault();
+        int moveId = order.GetMany2One("account_move").Id;
+        if (moveId <= 0) return null;
+        // Odoo no deja restablecer a borrador una factura del POS mientras la sesión de su caja siga abierta.
+        var sessions = await client.Call("pos.session", "read", new { ids = new[] { order.GetMany2One("session_id").Id }, fields = new[] { "state" } }, ct);
+        bool closed = sessions.EnumerateArray().FirstOrDefault().GetText("state") == "closed";
+        return (await ReadInvoice(moveId, ct)) with { SessionClosed = closed };
+    }
+
+    async Task<ErpInvoice> ReadInvoice(int moveId, CancellationToken ct)
+    {
+        var rows = await client.Call("account.move", "read", new { ids = new[] { moveId }, fields = InvoiceFields }, ct);
+        var m = rows.EnumerateArray().First();
+        return new ErpInvoice(moveId, m.GetText("name") ?? "", m.GetText("state") ?? "", m.GetText("payment_state") ?? "");
+    }
+
+    public async Task<ErpInvoice> ChangeInvoiceState(int invoiceId, string action, CancellationToken ct = default)
+    {
+        string method = action switch { "post" => "action_post", "draft" => "button_draft", "cancel" => "button_cancel", _ => throw new ArgumentException(action) };
+        await client.Call("account.move", method, new { ids = new[] { invoiceId } }, ct, TimeSpan.FromSeconds(60));
+        return await ReadInvoice(invoiceId, ct);
+    }
+
     public async Task<string?> InvoiceSale(int orderId, CancellationToken ct = default)
     {
         await client.Call("pos.order", "action_pos_order_invoice", new { ids = new[] { orderId } }, ct, TimeSpan.FromSeconds(60));

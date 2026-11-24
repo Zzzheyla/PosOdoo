@@ -52,6 +52,9 @@ public record ErpSaleLine(
     decimal Subtotal,
     decimal Total);
 
+/// <summary>Factura (account.move) enlazada a una orden: estado y estado de pago tal como los guarda Odoo.</summary>
+public record ErpInvoice(int Id, string Name, string State, string PaymentState, bool SessionClosed = true);
+
 public record ErpPayment(string PaymentMethod, decimal Amount, bool IsChange);
 
 public record ErpSaleDetail(

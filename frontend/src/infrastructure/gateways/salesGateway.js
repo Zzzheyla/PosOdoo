@@ -10,6 +10,8 @@ export function createSalesGateway(http) {
     // Ventas pendientes: se guardan sin cobrar (borrador en Odoo), y luego se cobran o se cancelan.
     savePending: (body) => http.request('POST', '/api/sales/pending', { body }),
     payPending: (id, body) => http.request('POST', `/api/sales/pending/${encodeURIComponent(id)}/pay`, { body }),
+    invoiceStatus: (id) => http.request('GET', `/api/sales/${encodeURIComponent(id)}/invoice`),
+    changeInvoice: (id, action) => http.request('POST', `/api/sales/${encodeURIComponent(id)}/invoice/${action}`),
     invoice: (id) => http.request('POST', `/api/sales/${encodeURIComponent(id)}/invoice`),
     cancelPending: (id) => http.request('POST', `/api/sales/pending/${encodeURIComponent(id)}/cancel`),
     getDetail: (id) => http.request('GET', `/api/sales/${encodeURIComponent(id)}`),
