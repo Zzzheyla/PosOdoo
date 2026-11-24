@@ -124,9 +124,22 @@ public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> option
             .ToDictionary(t => t.GetInt("id"), t => t.GetDecimal("amount"));
     }
 
-    public async Task<PosSessionInfo?> GetActiveSession(CancellationToken ct = default)
+    /// <summary>Caja asignada al usuario: el administrador lo agrega en "Cajeros asignados" de la caja (campo x_cajero_ids).</summary>
+    public async Task<CashRegisterInfo?> GetCashRegister(int userId, CancellationToken ct = default)
     {
-        int configId = options.Value.PosConfigId;
+        var rows = await client.Call("pos.config", "search_read", new
+        {
+            domain = new object[] { new object[] { "x_cajero_ids", "in", new[] { userId } } },
+            fields = new[] { "id", "name" },
+            order = "id",
+            limit = 1
+        }, ct);
+        var row = rows.EnumerateArray().FirstOrDefault();
+        return row.ValueKind == JsonValueKind.Object ? new CashRegisterInfo(row.GetInt("id"), row.GetText("name") ?? "") : null;
+    }
+
+    public async Task<PosSessionInfo?> GetActiveSession(int configId, CancellationToken ct = default)
+    {
         var sessions = await client.Call("pos.session", "search_read", new
         {
             domain = new object[] { new object[] { "state", "=", "opened" }, new object[] { "config_id", "=", configId } },
@@ -238,11 +251,28 @@ public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> option
     /// </summary>
     public const int CustomerFilterCountCap = 10_000;
 
+    static int[]? configIds;
+    static DateTime configIdsExpire;
+
+    /// <summary>Ids de todas las cajas (se guardan 1 minuto: cambian muy rara vez).</summary>
+    async Task<int[]> GetConfigIds(CancellationToken ct)
+    {
+        if (configIds is { } cached && DateTime.UtcNow < configIdsExpire) return cached;
+        var rows = await client.Call("pos.config", "search_read", new
+        {
+            domain = Array.Empty<object>(), fields = new[] { "id" }, context = new { active_test = false }
+        }, ct);
+        var ids = rows.EnumerateArray().Select(r => r.GetInt("id")).ToArray();
+        configIds = ids; configIdsExpire = DateTime.UtcNow.AddMinutes(1);
+        return ids;
+    }
+
     public async Task<SalesPage> SearchSales(int offset, int limit, SalesQuery query, CancellationToken ct = default)
     {
         // Cada filtro usa un índice (ver odoo/setup/carga_masiva.py): config_id + user_id/state + date_order,
         // trigram en el número de orden y en el nombre y la identificación del cliente.
-        List<object> domain = [new object[] { "config_id", "=", options.Value.PosConfigId }];
+        // Todas las cajas: el administrador ve las órdenes de cada una y el cajero solo las suyas (user_id).
+        List<object> domain = [new object[] { "config_id", "in", await GetConfigIds(ct) }];
         if (query.CashierUserId is int cashier)
             domain.Add(new object[] { "user_id", "=", cashier });
         if (query.State is string state)

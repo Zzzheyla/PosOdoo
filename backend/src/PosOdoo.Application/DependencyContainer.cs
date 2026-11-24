@@ -27,6 +27,7 @@ public static class ApplicationDependencyContainer
         services.AddScoped<IGetProductCategoriesInputPort, GetProductCategoriesInteractor>();
         services.AddScoped<IGetProductStockInputPort, GetProductStockInteractor>();
         services.AddScoped<IGetSalePdfInputPort, GetSalePdfInteractor>();
+        services.AddScoped<ActiveSessionFinder>();
         services.AddScoped<IGetActiveSessionInputPort, GetActiveSessionInteractor>();
         services.AddScoped<IGetDiscountPoliciesInputPort, GetDiscountPoliciesInteractor>();
         services.AddScoped<IRegisterSaleInputPort, RegisterSaleInteractor>();

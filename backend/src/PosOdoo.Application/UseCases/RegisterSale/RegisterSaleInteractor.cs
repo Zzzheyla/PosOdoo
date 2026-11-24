@@ -1,6 +1,7 @@
 ﻿using System.Text.Json;
 using PosOdoo.Application.Discounts;
 using PosOdoo.Application.Idempotency;
+using PosOdoo.Application.UseCases.GetActiveSession;
 
 namespace PosOdoo.Application.UseCases.RegisterSale;
 
@@ -11,6 +12,7 @@ namespace PosOdoo.Application.UseCases.RegisterSale;
 /// </summary>
 internal class RegisterSaleInteractor(
     IPosErpGateway gateway,
+    ActiveSessionFinder sessionFinder,
     IIdempotencyStore idempotencyStore,
     DiscountPolicyCatalog discountCatalog,
     RegisterSaleValidator validator,
@@ -50,10 +52,7 @@ internal class RegisterSaleInteractor(
         }
 
         // 4. Comprobar contra el ERP: sesión, método de pago y productos.
-        var session = await gateway.GetActiveSession(ct);
-        if (session is null || !session.IsOpened)
-            throw new PosSessionUnavailableException(
-                "No hay una sesión de punto de venta abierta en Odoo. La venta no se envió.");
+        var session = await sessionFinder.Find("La venta no se envió.", ct);
 
         var paymentMethod = session.PaymentMethods.FirstOrDefault(m => m.Id == dto.PaymentMethodId);
         if (paymentMethod is null || !paymentMethod.IsSupported)

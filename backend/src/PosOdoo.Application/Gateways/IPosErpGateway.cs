@@ -12,7 +12,10 @@ public interface IPosErpGateway
     /// <summary>Solo el inventario (liviano): se consulta cada pocos segundos para los productos a la vista.</summary>
     Task<IReadOnlyList<ProductStock>> GetProductStock(IEnumerable<int> ids, CancellationToken ct = default);
     Task<IReadOnlyList<CatalogProduct>> GetProductsByIds(IEnumerable<int> ids, CancellationToken ct = default);
-    Task<PosSessionInfo?> GetActiveSession(CancellationToken ct = default);
+    /// <summary>Caja que el administrador asignó al usuario en Odoo; null si no tiene ninguna.</summary>
+    Task<CashRegisterInfo?> GetCashRegister(int userId, CancellationToken ct = default);
+    /// <summary>Sesión abierta de esa caja con sus métodos de pago; null si la caja está cerrada.</summary>
+    Task<PosSessionInfo?> GetActiveSession(int configId, CancellationToken ct = default);
     Task<ErpSaleRecord?> FindSaleByKey(string idempotencyKey, CancellationToken ct = default);
     Task<ErpSaleRecord> RegisterSale(SaleRegistration registration, CancellationToken ct = default);
     Task<SalesPage> SearchSales(int offset, int limit, SalesQuery query, CancellationToken ct = default);

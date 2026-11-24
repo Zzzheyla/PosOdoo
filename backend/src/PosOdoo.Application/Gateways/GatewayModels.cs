@@ -7,6 +7,9 @@ public record PaymentMethodInfo(int Id, string Name, string Type)
     public bool IsSupported => Type is "cash" or "bank";
 }
 
+/// <summary>Caja registradora (pos.config) a la que el administrador asignó al usuario en Odoo.</summary>
+public record CashRegisterInfo(int Id, string Name);
+
 public record PosSessionInfo(
     int Id,
     string Name,

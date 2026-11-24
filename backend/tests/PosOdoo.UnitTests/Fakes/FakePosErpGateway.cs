@@ -53,7 +53,14 @@ public class FakePosErpGateway : IPosErpGateway
     public Task<IReadOnlyList<CatalogProduct>> GetProductsByIds(IEnumerable<int> ids, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<CatalogProduct>>(Products.Where(p => ids.Contains(p.Id)).ToList());
 
-    public Task<PosSessionInfo?> GetActiveSession(CancellationToken ct = default) => Task.FromResult(Session);
+    /// <summary>Caja asignada a cada usuario (por defecto todos tienen la "Caja 1"). null = sin caja asignada.</summary>
+    public Dictionary<int, CashRegisterInfo?> Registers { get; } = [];
+    public CashRegisterInfo? DefaultRegister { get; set; } = new(1, "Caja 1");
+
+    public Task<CashRegisterInfo?> GetCashRegister(int userId, CancellationToken ct = default) =>
+        Task.FromResult(Registers.TryGetValue(userId, out var register) ? register : DefaultRegister);
+
+    public Task<PosSessionInfo?> GetActiveSession(int configId, CancellationToken ct = default) => Task.FromResult(Session);
 
     public Task<ErpSaleRecord?> FindSaleByKey(string key, CancellationToken ct = default) =>
         Task.FromResult(Saved.GetValueOrDefault(key));

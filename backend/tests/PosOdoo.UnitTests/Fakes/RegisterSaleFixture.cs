@@ -2,6 +2,7 @@ using Microsoft.Extensions.Options;
 using PosOdoo.Application.Discounts;
 using PosOdoo.Application.Dtos;
 using PosOdoo.Application.Security;
+using PosOdoo.Application.UseCases.GetActiveSession;
 using PosOdoo.Application.UseCases.RegisterSale;
 using PosOdoo.Application.Validation;
 using PosOdoo.Domain.Discounts;
@@ -27,7 +28,7 @@ public class RegisterSaleFixture
     public ICurrentUser CurrentUser { get; set; } = FakeCurrentUser.Cashier();
 
     public IRegisterSaleInputPort CreateInteractor() => new RegisterSaleInteractor(
-        Gateway, Store,
+        Gateway, new ActiveSessionFinder(Gateway, CurrentUser), Store,
         new DiscountPolicyCatalog(Policies, Options.Create(new DiscountOptions { EnabledCodes = EnabledCodes })),
         new RegisterSaleValidator(),
         CurrentUser,
