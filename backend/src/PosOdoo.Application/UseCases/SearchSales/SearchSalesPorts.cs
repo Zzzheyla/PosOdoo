@@ -47,7 +47,8 @@ internal class SearchSalesInteractor(IPosErpGateway gateway, ICurrentUser curren
         int? cashier = currentUser.IsManager ? request.CashierId : currentUser.UserId;
 
         var result = await gateway.SearchSales((page - 1) * pageSize, pageSize,
-            new SalesQuery(cashier, state, from, number, customer, identification), ct);
+            new SalesQuery(cashier, state, from, number, customer, identification,
+                currentUser.IsManager ? request.RegisterId : null), ct);
         await outputPort.Handle(result.Items, page, pageSize, result.TotalCount, result.TotalIsCapped);
     }
 

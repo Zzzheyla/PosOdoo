@@ -7,6 +7,8 @@ public record AdminCajaDto(int Id, string Name, IReadOnlyList<string> Cashiers);
 
 public record CreateUserRequest(string? Name, string? Login, string? Password, string? Role, int? CajaId);
 
+public record CreateCajaRequest(string? Name);
+
 public record SetRoleRequest(string? Role);
 
 public record SetActiveRequest(bool Active);

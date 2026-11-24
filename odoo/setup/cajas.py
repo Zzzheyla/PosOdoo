@@ -82,7 +82,8 @@ env.cr.commit()
 #        (crear usuarios y cambiar roles, crear productos, ajustar stock). Solo los usa la API key del backend.
 integ = Users.search([('login', '=', 'integracion.pos@posodoo.local')], limit=1)
 if integ:
-    for xmlid in ('base.group_erp_manager', 'product.group_product_manager', 'stock.group_stock_manager'):
+    for xmlid in ('base.group_erp_manager', 'product.group_product_manager', 'stock.group_stock_manager',
+                'account.group_account_manager'):
         grupo = env.ref(xmlid, raise_if_not_found=False)
         if grupo:
             integ.write({G: [(4, grupo.id)]})

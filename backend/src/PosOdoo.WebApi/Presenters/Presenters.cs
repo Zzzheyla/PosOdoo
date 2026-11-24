@@ -100,7 +100,7 @@ internal class SearchSalesPresenter : ISearchSalesOutputPort
 
     internal static SaleSummaryDto ToSummary(ErpSaleRecord s) =>
         new(s.Id, s.Name, s.Reference, s.DateUtc, s.State, s.AmountTax, s.AmountTotal, s.AmountPaid, s.AmountReturn,
-            s.SessionName, s.CashierName, s.CustomerName);
+            s.SessionName, s.CashierName, s.CustomerName, s.RegisterName);
 }
 
 internal class GetSaleDetailPresenter : IGetSaleDetailOutputPort

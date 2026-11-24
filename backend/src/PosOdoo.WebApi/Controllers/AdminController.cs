@@ -44,6 +44,14 @@ public static class AdminController
             })
             .WithSummary("Asignar un usuario a una caja (cajaId null = sin caja)");
 
+        admin.MapPost("/cajas", async (CreateCajaRequest request, UserAdminService service, CancellationToken ct) =>
+            {
+                int id = await service.CreateCaja(request, ct);
+                return Results.Created($"/api/admin/cajas/{id}", new { id });
+            })
+            .WithSummary("Crear una caja (con efectivo propio y sesión abierta)")
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
         admin.MapGet("/cajas", async (UserAdminService service, CancellationToken ct) =>
                 Results.Ok(await service.ListCajas(ct)))
             .WithSummary("Listar las cajas con sus cajeros")

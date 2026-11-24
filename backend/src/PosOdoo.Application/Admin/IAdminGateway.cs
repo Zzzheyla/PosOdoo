@@ -9,6 +9,9 @@ public interface IAdminGateway
     Task<IReadOnlyList<AdminCajaDto>> ListCajas(CancellationToken ct = default);
     Task<bool> LoginExists(string login, CancellationToken ct = default);
     Task<bool> CajaExists(int cajaId, CancellationToken ct = default);
+    Task<bool> CajaNameExists(string name, CancellationToken ct = default);
+    /// <summary>Crea la caja con su efectivo propio y le abre la sesión a nombre de openedByUserId.</summary>
+    Task<int> CreateCaja(string name, int openedByUserId, CancellationToken ct = default);
     Task<int> CreateUser(string name, string login, string password, PosRole role, CancellationToken ct = default);
     Task SetRole(int userId, PosRole role, CancellationToken ct = default);
     Task SetActive(int userId, bool active, CancellationToken ct = default);

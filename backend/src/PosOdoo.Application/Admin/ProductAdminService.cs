@@ -14,8 +14,7 @@ public partial class ProductAdminService(IProductAdminGateway gateway, ICurrentU
     public const int MaxNameLength = 60;
     public const int MaxCodeLength = 10;
     public const int MaxBarcodeLength = 20;
-    public const int MinSearchLength = 2;
-    public const int MaxSearchResults = 30;
+    public const int MaxSearchResults = 50;
     public const decimal MaxPrice = 100_000m;
     public const int MaxStock = 100_000;
 
@@ -27,7 +26,6 @@ public partial class ProductAdminService(IProductAdminGateway gateway, ICurrentU
     {
         EnsureManager();
         string q = (text ?? "").Trim();
-        if (q.Length < MinSearchLength) return [];
         if (q.Length > MaxNameLength) throw new ValidationException("text", $"La búsqueda admite como máximo {MaxNameLength} caracteres.");
         return await gateway.Search(q, MaxSearchResults, ct);
     }

@@ -36,7 +36,8 @@ public record ErpSaleRecord(
     int CashierUserId,
     string CashierName,
     int CustomerPartnerId,
-    string CustomerName)
+    string CustomerName,
+    string? RegisterName = null)
 {
     /// <summary>Estados de Odoo que significan venta pagada y cerrada.</summary>
     public bool IsPaid => State is "paid" or "done" or "invoiced";
@@ -91,7 +92,8 @@ public record SalesQuery(
     DateTime? FromUtc = null,
     string? OrderNumber = null,
     string? CustomerName = null,
-    string? CustomerIdentification = null);
+    string? CustomerIdentification = null,
+    int? RegisterId = null);
 
 /// <summary>Una página del historial. TotalIsCapped = true cuando el conteo se cortó en el máximo (hay más ventas).</summary>
 public record SalesPage(IReadOnlyList<ErpSaleRecord> Items, int TotalCount, bool TotalIsCapped = false);

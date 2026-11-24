@@ -24,6 +24,24 @@ public class UserAdminService(IAdminGateway gateway, ICurrentUser currentUser)
         return await gateway.ListCajas(ct);
     }
 
+    public const int MaxCajas = 20;
+    public const int CajaNameMin = 3;
+    public const int CajaNameMax = 30;
+
+    public async Task<int> CreateCaja(CreateCajaRequest request, CancellationToken ct = default)
+    {
+        EnsureManager();
+        string name = System.Text.RegularExpressions.Regex.Replace((request.Name ?? "").Trim(), @"\s+", " ");
+        if (name.Length < CajaNameMin || name.Length > CajaNameMax
+            || !name.All(c => char.IsLetterOrDigit(c) || c == ' ') || TextRules.HasRepeatedRun(name, 4))
+            throw new ValidationException("name", $"El nombre de la caja debe tener entre {CajaNameMin} y {CajaNameMax} caracteres: letras, números y espacios.");
+        if (await gateway.CajaNameExists(name, ct))
+            throw new ValidationException("name", "Ya existe una caja con ese nombre.");
+        if ((await gateway.ListCajas(ct)).Count >= MaxCajas)
+            throw new ValidationException("name", $"Se alcanzó el máximo de {MaxCajas} cajas.");
+        return await gateway.CreateCaja(name, currentUser.UserId, ct);
+    }
+
     public async Task<int> CreateUser(CreateUserRequest request, CancellationToken ct = default)
     {
         EnsureManager();

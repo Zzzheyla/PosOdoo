@@ -18,7 +18,7 @@ public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> option
 
     static readonly string[] OrderFields =
         ["id", "name", "pos_reference", "uuid", "state", "date_order", "amount_tax", "amount_total", "amount_paid",
-         "amount_return", "session_id", "user_id", "partner_id"];
+         "amount_return", "session_id", "user_id", "partner_id", "config_id"];
 
     static readonly string[] PartnerFields = ["id", "name", "vat", "email"];
 
@@ -272,7 +272,9 @@ public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> option
         // Cada filtro usa un índice (ver odoo/setup/carga_masiva.py): config_id + user_id/state + date_order,
         // trigram en el número de orden y en el nombre y la identificación del cliente.
         // Todas las cajas: el administrador ve las órdenes de cada una y el cajero solo las suyas (user_id).
-        List<object> domain = [new object[] { "config_id", "in", await GetConfigIds(ct) }];
+        List<object> domain = query.RegisterId is int register
+            ? [new object[] { "config_id", "=", register }]
+            : [new object[] { "config_id", "in", await GetConfigIds(ct) }];
         if (query.CashierUserId is int cashier)
             domain.Add(new object[] { "user_id", "=", cashier });
         if (query.State is string state)
@@ -431,6 +433,7 @@ public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> option
             cashier.Id,
             cashier.Name,
             customer.Id,
-            customer.Id > 0 ? customer.Name : "Consumidor final");
+            customer.Id > 0 ? customer.Name : "Consumidor final",
+            o.GetMany2One("config_id").Name);
     }
 }

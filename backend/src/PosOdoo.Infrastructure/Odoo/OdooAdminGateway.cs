@@ -87,6 +87,62 @@ public class OdooAdminGateway(OdooJson2Client client) : IAdminGateway
             context = ActiveTestOff
         }, ct)).GetInt32() > 0;
 
+    public async Task<bool> CajaNameExists(string name, CancellationToken ct = default) =>
+        (await client.Call("pos.config", "search_count", new
+        {
+            domain = new object[] { new object[] { "name", "=ilike", name.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") } },
+            context = ActiveTestOff
+        }, ct)).GetInt32() > 0;
+
+    public async Task<int> CreateCaja(string name, int openedByUserId, CancellationToken ct = default)
+    {
+        // Plantilla: la primera caja. Odoo exige un método de pago en EFECTIVO propio (con su diario) por caja;
+        // los demás métodos (tarjeta, etc.) se comparten.
+        var template = (await client.Call("pos.config", "search_read", new
+        {
+            domain = Array.Empty<object>(), fields = new[] { "company_id", "payment_method_ids" }, order = "id asc", limit = 1
+        }, ct)).EnumerateArray().First();
+        int companyId = template.GetMany2One("company_id").Id;
+
+        var codes = await client.Call("account.journal", "search_read", new
+        {
+            domain = new object[] { new object[] { "code", "=ilike", "E%" } }, fields = new[] { "code" },
+            context = ActiveTestOff
+        }, ct);
+        int next = codes.EnumerateArray()
+            .Select(r => int.TryParse((r.GetText("code") ?? "")[1..], out int n) ? n : 0).DefaultIfEmpty(0).Max() + 1;
+
+        var journal = await client.Call("account.journal", "create", new
+        {
+            vals_list = new[] { new { name = $"Efectivo {name}", type = "cash", code = $"E{next}", company_id = companyId } }
+        }, ct);
+        var cash = await client.Call("pos.payment.method", "create", new
+        {
+            vals_list = new[] { new { name = "Efectivo", type = "cash", journal_id = journal.EnumerateArray().First().GetInt32(), company_id = companyId } }
+        }, ct);
+
+        var shared = await client.Call("pos.payment.method", "search", new
+        {
+            domain = new object[] { new object[] { "id", "in", template.GetIds("payment_method_ids") }, new object[] { "type", "!=", "cash" } }
+        }, ct);
+        int[] methods = [cash.EnumerateArray().First().GetInt32(), .. shared.EnumerateArray().Select(e => e.GetInt32())];
+
+        var config = await client.Call("pos.config", "create", new
+        {
+            vals_list = new[] { new Dictionary<string, object> { ["name"] = name, ["payment_method_ids"] = new object[] { new object[] { 6, 0, methods } } } }
+        }, ct);
+        int configId = config.EnumerateArray().First().GetInt32();
+
+        // Se abre la sesión para que los cajeros asignados puedan vender de inmediato.
+        var session = await client.Call("pos.session", "create", new
+        {
+            vals_list = new[] { new { config_id = configId, user_id = openedByUserId } }
+        }, ct);
+        await client.Call("pos.session", "set_opening_control",
+            new { ids = new[] { session.EnumerateArray().First().GetInt32() }, cashbox_value = 0, notes = "" }, ct);
+        return configId;
+    }
+
     public async Task<bool> CajaExists(int cajaId, CancellationToken ct = default) =>
         (await client.Call("pos.config", "search_count", new
         {

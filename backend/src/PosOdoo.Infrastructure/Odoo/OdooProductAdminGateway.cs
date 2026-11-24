@@ -10,12 +10,11 @@ public class OdooProductAdminGateway(OdooJson2Client client) : IProductAdminGate
     public async Task<IReadOnlyList<AdminProductDto>> Search(string text, int limit, CancellationToken ct = default)
     {
         string prefix = text.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+        // Sin texto: los primeros productos por nombre (lista inicial).
+        object[] domain = text.Length == 0 ? [] : ["|", new object[] { "name", "=ilike", prefix }, new object[] { "default_code", "=ilike", prefix }];
         var rows = await client.Call("product.product", "search_read", new
         {
-            domain = new object[]
-            {
-                "|", new object[] { "name", "=ilike", prefix }, new object[] { "default_code", "=ilike", prefix }
-            },
+            domain,
             fields = Fields, order = "name asc", limit
         }, ct);
         return rows.EnumerateArray().Select(ToDto).ToList();
