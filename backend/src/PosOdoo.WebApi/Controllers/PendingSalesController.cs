@@ -7,6 +7,13 @@ public static class PendingSalesController
 {
     public static WebApplication UsePendingSalesController(this WebApplication app)
     {
+        app.MapPost("/api/sales/quote", async (QuoteRequest request, ISaleQuoteService service, CancellationToken ct) =>
+                Results.Ok(await service.Quote(request, ct)))
+            .RequireAuthorization().WithTags("Ventas")
+            .WithSummary("Cotizar una venta: totales y descuento exactos, con las mismas políticas del cobro")
+            .Produces<QuoteDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
         var group = app.MapGroup("/api/sales/pending").WithTags("Ventas pendientes").RequireAuthorization();
 
         group.MapPost("", async (SavePendingRequest request, IPendingSaleService service, CancellationToken ct) =>

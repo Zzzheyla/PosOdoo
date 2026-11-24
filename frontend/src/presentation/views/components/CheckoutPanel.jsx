@@ -10,6 +10,8 @@ import SalePdfDialog from './SalePdfDialog'
 import ValidationSummary from './ValidationSummary'
 import { useState } from 'react'
 
+const pct = (n) => `${Number(Number(n).toFixed(2))} %`
+
 export default function CheckoutPanel({ vm }) {
   const { setup, cart, paymentMethodId, setPaymentMethodId, discountCode, setDiscountCode, submit, confirmSale, newSale, saved, savePending } = vm
   const session = setup.session
@@ -33,7 +35,9 @@ export default function CheckoutPanel({ vm }) {
             <dt>Cliente</dt><dd>{r.customerName}</dd>
             <dt>Subtotal</dt><dd>{formatMoney(r.subtotal)}</dd>
             <dt>IVA</dt><dd>{formatMoney(r.tax)}</dd>
-            {r.discountCode && r.discountCode !== 'NINGUNO' && (<><dt>Descuento</dt><dd>{r.discountCode}</dd></>)}
+            {vm.quote?.discountAmount > 0 && (
+              <><dt>Descuento {r.discountCode}{vm.quote.uniformPercent ? ` (${pct(vm.quote.uniformPercent)})` : ''}</dt><dd className="text-success">−{formatMoney(vm.quote.discountAmount)}</dd></>
+            )}
             <dt className="fw-semibold">Total</dt><dd className="fw-bold">{formatMoney(r.total)}</dd>
             <dt>Recibido</dt><dd>{formatMoney(r.amountReceived)}</dd>
           </dl>
@@ -64,6 +68,9 @@ export default function CheckoutPanel({ vm }) {
           <dl className="result-grid text-start mt-3">
             <dt>Orden</dt><dd>{r.orderName}</dd>
             <dt>Estado</dt><dd><span className="badge text-bg-warning">{ORDER_STATE_LABELS[r.state] ?? r.state}</span></dd>
+            {vm.quote?.discountAmount > 0 && (
+              <><dt>Descuento{vm.quote.uniformPercent ? ` (${pct(vm.quote.uniformPercent)})` : ''}</dt><dd className="text-success">−{formatMoney(vm.quote.discountAmount)}</dd></>
+            )}
             <dt className="fw-semibold">Total</dt><dd className="fw-bold">{formatMoney(r.total)}</dd>
           </dl>
           <Link to={`/sales/${r.orderId}`} className="btn btn-outline-primary w-100 mt-3">
@@ -106,8 +113,8 @@ export default function CheckoutPanel({ vm }) {
         </div>
 
         {vm.paymentType === 'cash' && (
-          <CashSection total={cart.totals.total} cashReceived={vm.cashReceived} setCashReceived={vm.setCashReceived}
-            cash={vm.cash} hasDiscount={vm.hasDiscount} disabled={submitting || cart.isEmpty} errors={v.errorsFor('cashReceived')} />
+          <CashSection total={vm.totals.total} cashReceived={vm.cashReceived} setCashReceived={vm.setCashReceived}
+            cash={vm.cash} hasDiscount={vm.hasDiscount && !vm.quoteFresh} disabled={submitting || cart.isEmpty} errors={v.errorsFor('cashReceived')} />
         )}
 
         {v.submitted && <ValidationSummary title={SaleMessages.SummaryTitle} errors={v.errors} />}
@@ -119,7 +126,7 @@ export default function CheckoutPanel({ vm }) {
           {submitting ? (
             <><span className="spinner-border spinner-border-sm me-2" />Registrando en Odoo…</>
           ) : (
-            <><i className="bi bi-check2-circle me-2" />Cobrar {formatMoney(cart.totals.total)}</>
+            <><i className="bi bi-check2-circle me-2" />Cobrar {formatMoney(vm.totals.total)}</>
           )}
         </button>
         <button type="button" className="btn btn-outline-secondary w-100 mt-2" onClick={savePending}

@@ -19,6 +19,11 @@ export default function SaleDetailPage() {
   const [cancelling, setCancelling] = useState(false)
   const [action, setAction] = useState({ busy: false, error: null, notice: null })
   const isPending = status === 'ready' && data.header.state === 'draft'
+  // Descuento total = lo que costaban las líneas sin descuento menos lo que se cobró por ellas.
+  const gross = status === 'ready' ? data.lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0) : 0
+  const discount = status === 'ready' ? Math.round((gross - data.lines.reduce((sum, l) => sum + l.subtotal, 0)) * 100) / 100 : 0
+  const percents = status === 'ready' ? [...new Set(data.lines.map((l) => l.discountPercent))] : []
+  const uniformPercent = percents.length === 1 && percents[0] > 0 ? percents[0] : null
 
   const openPay = async () => {
     setAction({ busy: true, error: null, notice: null })
@@ -119,7 +124,17 @@ export default function SaleDetailPage() {
               <div className="col-sm-6 col-md-4">
                 <table className="table table-sm table-borderless mb-0">
                   <tbody>
-                    <tr><td className="text-start">Subtotal</td><td className="text-end">{formatMoney(data.header.total - data.header.tax)}</td></tr>
+                    {discount > 0 ? (
+                      <>
+                        <tr><td className="text-start">Subtotal sin descuento</td><td className="text-end">{formatMoney(gross)}</td></tr>
+                        <tr className="text-success">
+                          <td className="text-start">Descuento{uniformPercent ? ` (${Number(uniformPercent.toFixed(2))} %)` : ''}</td>
+                          <td className="text-end">−{formatMoney(discount)}</td>
+                        </tr>
+                      </>
+                    ) : (
+                      <tr><td className="text-start">Subtotal</td><td className="text-end">{formatMoney(data.header.total - data.header.tax)}</td></tr>
+                    )}
                     <tr><td className="text-start">IVA</td><td className="text-end">{formatMoney(data.header.tax)}</td></tr>
                     <tr className="fs-5 fw-bold border-top"><td className="text-start">Total</td><td className="text-end">{formatMoney(data.header.total)}</td></tr>
                   </tbody>

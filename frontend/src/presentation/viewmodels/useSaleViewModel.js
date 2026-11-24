@@ -17,7 +17,7 @@ export const STOCK_REFRESH_MS = 2000
  * La lógica de negocio está en Cart (dominio) y checkoutSale (aplicación), no aquí.
  */
 export function useSaleViewModel() {
-  const { searchProducts, listCategories, refreshStock, loadSaleSetup, createCheckout, findCustomer, pendingSales } = useDependencies()
+  const { searchProducts, listCategories, refreshStock, loadSaleSetup, createCheckout, findCustomer, pendingSales, saleQuote } = useDependencies()
   const checkout = useMemo(() => createCheckout(), [createCheckout])
 
   const [setup, setSetup] = useState({ status: 'loading', session: null, discounts: [], error: null })
@@ -41,6 +41,10 @@ export function useSaleViewModel() {
   const [clearOpen, setClearOpen] = useState(false)
   const [clearSearchOpen, setClearSearchOpen] = useState(false)
   const searchSeq = useRef(0)
+  const quoteSeq = useRef(0)
+  const [quote, setQuote] = useState({ data: null, key: '' })
+  const cartRef = useRef(cart)
+  cartRef.current = cart
   const lookupSeq = useRef(0)
 
   const reloadSetup = useCallback(async () => {
@@ -138,10 +142,35 @@ export function useSaleViewModel() {
     setPendingRemoval(null)
   }
 
+  // --- Cotización: con un descuento elegido, la API calcula el total exacto (mismas políticas que el cobro).
+  // Sin descuento el total del carrito ya es el definitivo y no se consulta nada.
+  const quoteKey = `${cart.fingerprint()}#${discountCode}`
+  const wantsQuote = !cart.isEmpty && !!discountCode && discountCode !== 'NINGUNO'
+  useEffect(() => {
+    const seq = ++quoteSeq.current
+    if (!wantsQuote) {
+      setQuote((q) => (q.data ? { data: null, key: '' } : q))
+      return undefined
+    }
+    const id = setTimeout(async () => {
+      try {
+        const data = await saleQuote.quote({ cart: cartRef.current, discountCode })
+        if (seq === quoteSeq.current) setQuote({ data, key: quoteKey })
+      } catch {
+        if (seq === quoteSeq.current) setQuote({ data: null, key: '' })
+      }
+    }, 250)
+    return () => clearTimeout(id)
+  }, [wantsQuote, quoteKey, discountCode, saleQuote])
+  const shownQuote = wantsQuote ? quote.data : null
+  const quoteFresh = !!shownQuote && quote.key === quoteKey
+  // Total exacto cuando la cotización está al día; si no, el provisional del carrito.
+  const totals = quoteFresh ? { subtotal: shownQuote.subtotal, tax: shownQuote.tax, total: shownQuote.total } : cart.totals
+
   // --- Pago
   const paymentMethod = setup.session?.paymentMethods.find((m) => m.id === paymentMethodId) ?? null
   const paymentType = paymentMethod?.type === 'cash' ? 'cash' : 'bank'
-  const cash = cashPayment(cart.totals.total, cashReceived)
+  const cash = cashPayment(totals.total, cashReceived)
   const hasDiscount = discountCode && discountCode !== 'NINGUNO'
 
   // --- Cliente: Consumidor Final o identificado con cédula, RUC o pasaporte
@@ -206,8 +235,8 @@ export function useSaleViewModel() {
     paymentMethodId,
     paymentType,
     cashReceived,
-    total: cart.totals.total,
-    hasDiscount: !!hasDiscount,
+    total: totals.total,
+    hasDiscount: !!hasDiscount && !quoteFresh,
     customer: {
       mode: customer.mode,
       type: customer.type,
@@ -216,7 +245,7 @@ export function useSaleViewModel() {
       email: customer.email,
       lookupStatus: customer.lookup.status,
     },
-  }), [setup.session, cart, quantityDrafts, paymentMethodId, paymentType, cashReceived, hasDiscount, customer])
+  }), [setup.session, cart, quantityDrafts, paymentMethodId, paymentType, cashReceived, hasDiscount, quoteFresh, totals.total, customer])
   const validation = useModelValidation(saleValidator, saleModel)
 
   const canCharge = validation.isValid && submit.status !== 'submitting'
@@ -346,6 +375,7 @@ export function useSaleViewModel() {
       for (const key of Object.keys(changes)) validation.touch(`customer.${key}`)
       updateCustomer(changes)
     },
+    quote: shownQuote, quoteStale: wantsQuote && !quoteFresh, quoteFresh, totals,
     saved, savePending,
     validation,    canCharge,
     submit, confirmSale, newSale,
