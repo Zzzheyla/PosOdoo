@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './presentation/views/layout/Layout'
+import AdminPage from './presentation/views/pages/AdminPage'
 import HistoryPage from './presentation/views/pages/HistoryPage'
 import LoginPage from './presentation/views/pages/LoginPage'
 import SaleDetailPage from './presentation/views/pages/SaleDetailPage'
@@ -13,6 +14,7 @@ export default function App() {
         <Route index element={<SalePage />} />
         <Route path="sales" element={<HistoryPage />} />
         <Route path="sales/:id" element={<SaleDetailPage />} />
+        <Route path="admin" element={<AdminPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

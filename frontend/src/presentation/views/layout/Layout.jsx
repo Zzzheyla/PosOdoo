@@ -20,6 +20,11 @@ export default function Layout() {
                 <i className="bi bi-clock-history me-1" />{isManager ? 'Ventas' : 'Mis ventas'}
               </NavLink>
             </li>
+            {isManager && (
+              <li className="nav-item">
+                <NavLink to="/admin" className="nav-link"><i className="bi bi-gear me-1" />Administración</NavLink>
+              </li>
+            )}
           </ul>
           <span className="navbar-text small me-3 d-none d-md-inline" title={user.userName}>
             <i className="bi bi-person-circle me-1" />{user.displayName}

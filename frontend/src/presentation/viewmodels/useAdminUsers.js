@@ -1,0 +1,59 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { AdminMessages } from '../../resources/messages'
+import { useDependencies } from '../../ioc/DependencyContext'
+
+/** Usuarios y cajas del panel de administración. Cada cambio recarga la lista para mostrar lo que quedó en Odoo. */
+export function useAdminUsers() {
+  const { administration } = useDependencies()
+  const [state, setState] = useState({ status: 'loading', users: [], cajas: [], error: null })
+  const [busyId, setBusyId] = useState(null)
+  const [notice, setNotice] = useState(null) // { variant, text }
+  const [actionError, setActionError] = useState(null)
+  const seq = useRef(0)
+
+  const load = useCallback(async () => {
+    const current = ++seq.current
+    try {
+      const [users, cajas] = await Promise.all([administration.users(), administration.cajas()])
+      if (current === seq.current) setState({ status: 'ready', users, cajas, error: null })
+    } catch (error) {
+      if (current === seq.current) setState({ status: 'error', users: [], cajas: [], error })
+    }
+  }, [administration])
+
+  useEffect(() => { load() }, [load])
+
+  /** Ejecuta un cambio sobre un usuario; devuelve true si salió bien. */
+  const run = useCallback(async (userId, action, successText) => {
+    setBusyId(userId)
+    setActionError(null)
+    try {
+      await action()
+      await load()
+      setNotice({ variant: 'success', text: successText })
+      return true
+    } catch (error) {
+      setActionError(error)
+      setNotice(null)
+      return false
+    } finally {
+      setBusyId(null)
+    }
+  }, [load])
+
+  const createUser = useCallback(async (form) => {
+    await administration.createUser(form)
+    setActionError(null)
+    await load()
+    setNotice({ variant: 'success', text: AdminMessages.Created(form.name.trim()) })
+  }, [administration, load])
+
+  return {
+    ...state, busyId, notice, actionError, reload: load,
+    dismissNotice: () => setNotice(null),
+    createUser,
+    setRole: (user, role, text) => run(user.id, () => administration.setRole(user.id, role), text),
+    setActive: (user, active, text) => run(user.id, () => administration.setActive(user.id, active), text),
+    assignCaja: (user, cajaId, text) => run(user.id, () => administration.assignCaja(user.id, cajaId), text),
+  }
+}
