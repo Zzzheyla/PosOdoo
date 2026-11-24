@@ -4,5 +4,5 @@ internal class GetActiveSessionInteractor(ActiveSessionFinder finder, IGetActive
     : IGetActiveSessionInputPort
 {
     public async Task Handle(CancellationToken ct = default) =>
-        await outputPort.Handle(await finder.Find("Abra la caja en Odoo antes de vender.", ct));
+        await outputPort.Handle(await finder.Find("Pida al administrador que abra la caja para poder vender.", ct));
 }

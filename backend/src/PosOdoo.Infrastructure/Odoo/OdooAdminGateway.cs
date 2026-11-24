@@ -209,12 +209,17 @@ public class OdooAdminGateway(OdooJson2Client client) : IAdminGateway
         foreach (var session in sessions.EnumerateArray())
         {
             var result = await client.Call("pos.session", "close_session_from_ui",
-                new { ids = new[] { session.GetInt32() }, payment_method_closing = new { } }, ct);
+                new { ids = new[] { session.GetInt32() }, payment_method_closing = new { } }, ct, TimeSpan.FromMinutes(2));
             if (result.ValueKind == System.Text.Json.JsonValueKind.Object && !result.GetBool("status"))
                 throw new Application.Gateways.ErpRejectedException(
-                    $"No se pudo cerrar la sesión de la caja: {result.GetText("message") ?? "Odoo no dio detalles"}");
+                    CloseRejectedMessage(result.GetText("message")));
         }
     }
+
+    static string CloseRejectedMessage(string? odooMessage) =>
+        odooMessage?.Contains("draft orders", StringComparison.OrdinalIgnoreCase) == true
+            ? "La caja tiene ventas pendientes. Cóbrelas o cancélelas (Historial → Pendientes) y vuelva a cerrar la caja."
+            : $"No se pudo cerrar la sesión de la caja: {odooMessage ?? "Odoo no dio detalles"}";
 
     public async Task OpenCaja(int cajaId, int openedByUserId, CancellationToken ct = default)
     {
