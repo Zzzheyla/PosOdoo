@@ -32,6 +32,33 @@ public class UserAdminTests
     }
 
     [Fact]
+    public async Task Edita_el_nombre_y_cambia_la_contrasena_solo_si_se_indica()
+    {
+        var service = Service(FakeCurrentUser.Manager(6));
+        await service.UpdateUser(7, new("Carlos Mora", null));
+        await service.UpdateUser(7, new("Carlos Mora", "nueva12345"));
+
+        Assert.Equal("user:7:Carlos Mora:|user:7:Carlos Mora:nueva12345", string.Join("|", gateway.Calls));
+        await Assert.ThrowsAsync<ValidationException>(() => service.UpdateUser(7, new("", null)));
+        await Assert.ThrowsAsync<ValidationException>(() => service.UpdateUser(7, new("Carlos", "corta")));
+        await Assert.ThrowsAsync<ForbiddenException>(() => Service(FakeCurrentUser.Cashier(7)).UpdateUser(7, new("Carlos", null)));
+    }
+
+    [Fact]
+    public async Task Solo_se_elimina_una_caja_sin_cajeros_y_nunca_la_ultima()
+    {
+        var service = Service(FakeCurrentUser.Manager(6));
+        await Assert.ThrowsAsync<ValidationException>(() => service.DeleteCaja(1)); // tiene a Carlos
+        await Assert.ThrowsAsync<NotFoundException>(() => service.DeleteCaja(99));
+        await service.DeleteCaja(2);
+        Assert.Equal("caja-eliminar:2", string.Join("|", gateway.Calls));
+
+        gateway.CajasList.RemoveAt(0); // queda una sola, vacía
+        await Assert.ThrowsAsync<ValidationException>(() => service.DeleteCaja(2));
+        await Assert.ThrowsAsync<ForbiddenException>(() => Service(FakeCurrentUser.Cashier(7)).DeleteCaja(2));
+    }
+
+    [Fact]
     public async Task Un_cajero_no_puede_administrar()
     {
         await Assert.ThrowsAsync<ForbiddenException>(() => Service(FakeCurrentUser.Cashier(7)).ListUsers());

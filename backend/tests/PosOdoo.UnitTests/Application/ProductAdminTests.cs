@@ -59,6 +59,38 @@ public class ProductAdminTests
     }
 
     [Fact]
+    public async Task Edita_un_producto_sin_chocar_con_su_propio_codigo()
+    {
+        var product = await Service().Update(1, new("Cuaderno azul", "prod-001", "7861000000011", 2.5m, 1));
+
+        Assert.Equal("update:1:Cuaderno azul:PROD-001:7861000000011", string.Join("|", gateway.Calls));
+        Assert.Equal(1, product.Id);
+    }
+
+    [Fact]
+    public async Task Al_editar_rechaza_datos_invalidos_codigos_de_otro_producto_y_productos_inexistentes()
+    {
+        var service = Service();
+        await Assert.ThrowsAsync<ValidationException>(() => service.Update(1, new("Cuaderno 2", "X", null, 1m, null)));
+        await Assert.ThrowsAsync<ValidationException>(() => service.Update(2, new("Cuaderno", "PROD-001", null, 1m, null)));
+        await Assert.ThrowsAsync<NotFoundException>(() => service.Update(99, new("Cuaderno", "X", null, 1m, null)));
+        await Assert.ThrowsAsync<ForbiddenException>(() => Service(FakeCurrentUser.Cashier(7)).Update(1, new("Cuaderno", "X", null, 1m, null)));
+        Assert.Empty(gateway.Calls);
+    }
+
+    [Fact]
+    public async Task Elimina_un_producto_y_traduce_el_rechazo_de_Odoo()
+    {
+        await Service().Delete(1);
+        Assert.Equal("delete:1", string.Join("|", gateway.Calls));
+
+        await Assert.ThrowsAsync<NotFoundException>(() => Service().Delete(99));
+        gateway.RejectDelete = true;
+        await Assert.ThrowsAsync<ValidationException>(() => Service().Delete(1));
+        await Assert.ThrowsAsync<ForbiddenException>(() => Service(FakeCurrentUser.Cashier(7)).Delete(1));
+    }
+
+    [Fact]
     public async Task Ajusta_el_stock_y_valida_la_cantidad_y_el_producto()
     {
         var service = Service();
