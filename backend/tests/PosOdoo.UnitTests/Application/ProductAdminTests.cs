@@ -71,10 +71,11 @@ public class ProductAdminTests
     }
 
     [Fact]
-    public async Task La_busqueda_pide_al_menos_dos_caracteres()
+    public async Task Sin_texto_lista_los_primeros_productos_y_recorta_los_espacios()
     {
-        Assert.Empty(await Service().Search("a"));
+        await Service().Search(null);
         await Service().Search(" la ");
-        Assert.Equal("search:la", string.Join("|", gateway.Calls));
+        await Assert.ThrowsAsync<ValidationException>(() => Service().Search(new string('a', 61)));
+        Assert.Equal("search:|search:la", string.Join("|", gateway.Calls));
     }
 }

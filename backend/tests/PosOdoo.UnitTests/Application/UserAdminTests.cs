@@ -12,6 +12,26 @@ public class UserAdminTests
         new("Luis Mora", login, "luis12345", role, caja);
 
     [Fact]
+    public async Task Crea_una_caja_y_la_abre_a_nombre_del_administrador()
+    {
+        int id = await Service(FakeCurrentUser.Manager(6)).CreateCaja(new("  Caja   5 "));
+        Assert.Equal(9, id);
+        Assert.Equal("caja-nueva:Caja 5:6", string.Join("|", gateway.Calls));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("ab")]
+    [InlineData("Caja <1>")]
+    [InlineData("Caja 1")]
+    public async Task No_crea_cajas_con_nombre_invalido_o_repetido(string name)
+    {
+        await Assert.ThrowsAsync<ValidationException>(() => Service(FakeCurrentUser.Manager(6)).CreateCaja(new(name)));
+        await Assert.ThrowsAsync<ForbiddenException>(() => Service(FakeCurrentUser.Cashier(7)).CreateCaja(new("Caja 7")));
+        Assert.Empty(gateway.Calls);
+    }
+
+    [Fact]
     public async Task Un_cajero_no_puede_administrar()
     {
         await Assert.ThrowsAsync<ForbiddenException>(() => Service(FakeCurrentUser.Cashier(7)).ListUsers());

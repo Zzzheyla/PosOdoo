@@ -14,6 +14,13 @@ public class FakeAdminGateway : IAdminGateway
     public Task<IReadOnlyList<AdminCajaDto>> ListCajas(CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<AdminCajaDto>>([]);
     public Task<bool> LoginExists(string login, CancellationToken ct = default) => Task.FromResult(Logins.Contains(login));
+    public HashSet<string> CajaNames { get; } = ["caja 1", "caja 2"];
+    public Task<bool> CajaNameExists(string name, CancellationToken ct = default) => Task.FromResult(CajaNames.Contains(name.ToLowerInvariant()));
+    public Task<int> CreateCaja(string name, int openedByUserId, CancellationToken ct = default)
+    {
+        Calls.Add($"caja-nueva:{name}:{openedByUserId}");
+        return Task.FromResult(9);
+    }
     public Task<bool> CajaExists(int cajaId, CancellationToken ct = default) => Task.FromResult(Cajas.Contains(cajaId));
     public Task<int> CreateUser(string name, string login, string password, PosRole role, CancellationToken ct = default)
     {
