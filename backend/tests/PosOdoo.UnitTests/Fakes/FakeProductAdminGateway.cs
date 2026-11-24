@@ -19,7 +19,7 @@ public class FakeProductAdminGateway : IProductAdminGateway
     public Task<bool> CategoryExists(int categoryId, CancellationToken ct = default) => Task.FromResult(categoryId == 1);
     public Task<int> Create(string name, string code, string? barcode, decimal price, int? categoryId, CancellationToken ct = default)
     {
-        Calls.Add($"create:{name}:{code}:{barcode}:{price}");
+        Calls.Add($"create:{name}:{code}:{barcode}:{price.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
         return Task.FromResult(2);
     }
     public Task SetStock(int productId, int quantity, CancellationToken ct = default)
