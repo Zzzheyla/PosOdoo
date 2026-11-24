@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useDependencies } from '../../ioc/DependencyContext'
 import { useAuth } from './AuthContext'
 
 /** Campos de texto de los filtros segmentados: uno por columna, se aplican 300 ms después de la última tecla. */
 export const TEXT_FILTERS = ['number', 'customer', 'identification']
-const initialFilters = { number: '', customer: '', identification: '', cashierId: '', state: null, period: 'all' }
+const initialFilters = { number: '', customer: '', identification: '', cashierId: '', registerId: '', state: null, period: 'all' }
 const textOf = (f) => ({ number: f.number.trim(), customer: f.customer.trim(), identification: f.identification.trim() })
 
 /** Historial con filtros segmentados por columna (N.º, cliente, identificación, cajero), estado y periodo. Sin botón Buscar. */
@@ -12,9 +13,12 @@ export function useSalesHistory(pageSize = 10) {
   const { salesHistory } = useDependencies()
   const { isManager } = useAuth()
   const [page, setPage] = useState(1)
-  const [filters, setFilters] = useState(initialFilters)
+  // Desde el panel de cajas se llega con ?cajaId=N para ver solo las ventas de esa caja.
+  const [params] = useSearchParams()
+  const [filters, setFilters] = useState(() => ({ ...initialFilters, registerId: isManager ? (params.get('cajaId') ?? '') : '' }))
   const [applied, setApplied] = useState(textOf(initialFilters))
   const [cashiers, setCashiers] = useState([])
+  const [registers, setRegisters] = useState([])
   const [pdfSale, setPdfSale] = useState(null)
   const [state, setState] = useState({ status: 'loading', data: null, error: null })
   const seq = useRef(0)
@@ -38,6 +42,7 @@ export function useSalesHistory(pageSize = 10) {
         page,
         pageSize,
         cashierId: isManager && filters.cashierId ? Number(filters.cashierId) : null,
+        registerId: isManager && filters.registerId ? Number(filters.registerId) : null,
         state: filters.state,
         period: filters.period,
         ...applied,
@@ -46,7 +51,7 @@ export function useSalesHistory(pageSize = 10) {
     } catch (error) {
       if (current === seq.current) setState({ status: 'error', data: null, error })
     }
-  }, [salesHistory, page, pageSize, isManager, filters.cashierId, filters.state, filters.period, applied])
+  }, [salesHistory, page, pageSize, isManager, filters.cashierId, filters.registerId, filters.state, filters.period, applied])
 
   useEffect(() => {
     load()
@@ -56,6 +61,7 @@ export function useSalesHistory(pageSize = 10) {
   useEffect(() => {
     if (!isManager) return
     salesHistory.cashiers().then(setCashiers).catch(() => setCashiers([]))
+    salesHistory.registers().then(setRegisters).catch(() => setRegisters([]))
   }, [salesHistory, isManager])
 
   /** Cambia un filtro; los de selección vuelven a la página 1 al instante, los de texto al aplicarse. */
@@ -73,7 +79,7 @@ export function useSalesHistory(pageSize = 10) {
   const totalPages = state.data ? Math.max(1, Math.ceil(state.data.totalCount / pageSize)) : 1
   const hasFilters = Object.keys(initialFilters).some((k) => filters[k] !== initialFilters[k])
   return {
-    ...state, page, setPage, totalPages, reload: load, isManager, cashiers,
+    ...state, page, setPage, totalPages, reload: load, isManager, cashiers, registers,
     filters, setFilter, hasFilters, clearFilters,
     pdfSale, openPdf: setPdfSale, closePdf: () => setPdfSale(null),
   }

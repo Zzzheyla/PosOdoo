@@ -36,7 +36,7 @@ export default function AdminPage() {
       {tab !== 'products' && vm.status === 'error' && <ErrorAlert error={vm.error} onRetry={vm.reload} retryLabel="Volver a cargar" alwaysRetry />}
       {tab !== 'products' && vm.status === 'ready' && (tab === 'users'
         ? <AdminUsersPanel vm={vm} currentUserId={user.userId} />
-        : <AdminCajasPanel cajas={vm.cajas} />)}
+        : <AdminCajasPanel vm={vm} />)}
     </>
   )
 }

@@ -41,6 +41,13 @@ export function useAdminUsers() {
     }
   }, [load])
 
+  const createCaja = useCallback(async (name) => {
+    await administration.createCaja(name)
+    setActionError(null)
+    await load()
+    setNotice({ variant: 'success', text: `Caja «${name.trim().replace(/\s+/g, ' ')}» creada y abierta. Ya puede asignarle cajeros.` })
+  }, [administration, load])
+
   const createUser = useCallback(async (form) => {
     await administration.createUser(form)
     setActionError(null)
@@ -51,7 +58,7 @@ export function useAdminUsers() {
   return {
     ...state, busyId, notice, actionError, reload: load,
     dismissNotice: () => setNotice(null),
-    createUser,
+    createUser, createCaja,
     setRole: (user, role, text) => run(user.id, () => administration.setRole(user.id, role), text),
     setActive: (user, active, text) => run(user.id, () => administration.setActive(user.id, active), text),
     assignCaja: (user, cajaId, text) => run(user.id, () => administration.assignCaja(user.id, cajaId), text),

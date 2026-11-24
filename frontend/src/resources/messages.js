@@ -119,5 +119,4 @@ export const ProductAdminMessages = Object.freeze({
   StockSaved: (name, qty) => `Stock de «${name}» actualizado: ${qty} unidad${Number(qty) === 1 ? '' : 'es'}.`,
   ConfirmStockTitle: 'Ajustar stock',
   ConfirmStock: (name, from, to) => `¿Cambiar el stock de «${name}» de ${from} a ${to} unidades? Odoo registrará un ajuste de inventario.`,
-  SearchHint: 'Escriba al menos 2 letras del nombre o del código para buscar.',
 })

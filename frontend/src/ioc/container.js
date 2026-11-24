@@ -41,7 +41,7 @@ export const container = Object.freeze({
   listCategories: createListCategories({ productsGateway }),
   refreshStock: createRefreshStock({ productsGateway }),
   loadSaleSetup: createLoadSaleSetup({ posGateway }),
-  salesHistory: createSalesHistory({ salesGateway, usersGateway }),
+  salesHistory: createSalesHistory({ salesGateway, usersGateway, adminGateway }),
   findCustomer: createFindCustomer({ customersGateway }),
   administration: createAdministration({ adminGateway }),
   /** Una instancia por pantalla de venta: guarda la clave de la operación pendiente. */

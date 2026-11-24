@@ -2,13 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ProductAdminMessages as M } from '../../resources/messages'
 import { useDependencies } from '../../ioc/DependencyContext'
 
-const MIN_CHARS = 2
-
-/** Búsqueda de productos al escribir (300 ms), alta de productos y ajuste de stock. */
+/** Lista inicial (50 productos) y búsqueda de productos al escribir (300 ms), alta de productos y ajuste de stock. */
 export function useAdminProducts() {
   const { administration, listCategories } = useDependencies()
   const [text, setText] = useState('')
-  const [state, setState] = useState({ status: 'idle', items: [], error: null })
+  const [state, setState] = useState({ status: 'loading', items: [], error: null })
   const [categories, setCategories] = useState([])
   const [notice, setNotice] = useState(null)
   const [actionError, setActionError] = useState(null)
@@ -20,10 +18,6 @@ export function useAdminProducts() {
 
   const search = useCallback(async (q) => {
     const current = ++seq.current
-    if (q.length < MIN_CHARS) {
-      setState({ status: 'idle', items: [], error: null })
-      return
-    }
     setState((s) => ({ ...s, status: 'loading', error: null }))
     try {
       const items = await administration.searchProducts(q)
@@ -63,7 +57,7 @@ export function useAdminProducts() {
   }, [administration])
 
   return {
-    text, setText, minChars: MIN_CHARS, ...state, categories, notice, actionError, busyId,
+    text, setText, ...state, categories, notice, actionError, busyId,
     dismissNotice: () => setNotice(null), retry: () => search(query), createProduct, setStock,
   }
 }

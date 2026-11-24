@@ -39,7 +39,7 @@ function FilterField({ id, label, placeholder, value, kind, max, onChange, class
 
 export default function HistoryPage() {
   const vm = useSalesHistory(10)
-  const { status, data, error, page, setPage, totalPages, reload, isManager, cashiers, filters, setFilter, hasFilters, clearFilters } = vm
+  const { status, data, error, page, setPage, totalPages, reload, isManager, cashiers, registers, filters, setFilter, hasFilters, clearFilters } = vm
   const loading = status === 'loading'
 
   return (
@@ -47,7 +47,7 @@ export default function HistoryPage() {
       <div className="card-header bg-white">
         <div className="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
           <h1 className="h6 mb-0">
-            <i className="bi bi-clock-history me-2" />{isManager ? 'Ventas de todos los cajeros' : 'Mis ventas'}
+            <i className="bi bi-clock-history me-2" />{isManager ? 'Ventas de todas las cajas' : 'Mis ventas'}
           </h1>
           <span className="small text-secondary" aria-live="polite">
             {loading
@@ -63,11 +63,21 @@ export default function HistoryPage() {
             <FilterField id="f-number" label="N.º de orden" placeholder="Ej. 000123" value={filters.number}
               kind="digits" max={Limits.orderNumberMax} onChange={(v) => setFilter('number', v)} className="col-md-2" />
             <FilterField id="f-customer" label="Cliente" placeholder="Ej. María López" value={filters.customer}
-              kind="letters" max={Limits.searchMax} onChange={(v) => setFilter('customer', v)} />
+              kind="letters" max={Limits.searchMax} onChange={(v) => setFilter('customer', v)} className={isManager ? 'col-md-2' : 'col-md-3'} />
             <FilterField id="f-identification" label="Identificación" placeholder="Ej. 1710034065" value={filters.identification}
-              kind="alphanumeric" max={Limits.identificationMax} onChange={(v) => setFilter('identification', v)} />
+              kind="alphanumeric" max={Limits.identificationMax} onChange={(v) => setFilter('identification', v)} className={isManager ? 'col-md-2' : 'col-md-3'} />
             {isManager && (
-              <div className="col-md-3">
+              <div className="col-md-2">
+                <label htmlFor="f-register" className="form-label small fw-semibold text-secondary mb-1">Caja</label>
+                <select id="f-register" className="form-select form-select-sm" value={filters.registerId}
+                  onChange={(e) => setFilter('registerId', e.target.value)}>
+                  <option value="">Todas las cajas</option>
+                  {registers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </div>
+            )}
+            {isManager && (
+              <div className="col-md-2">
                 <label htmlFor="f-cashier" className="form-label small fw-semibold text-secondary mb-1">Cajero</label>
                 <select id="f-cashier" className="form-select form-select-sm" value={filters.cashierId}
                   onChange={(e) => setFilter('cashierId', e.target.value)}>
@@ -108,6 +118,7 @@ export default function HistoryPage() {
                 <tr>
                   <th className="text-start">Orden</th>
                   <th className="text-start">Fecha</th>
+                  {isManager && <th className="text-start">Caja</th>}
                   {isManager && <th className="text-start">Cajero</th>}
                   <th className="text-start d-none d-md-table-cell">Cliente</th>
                   <th className="text-start">Estado</th>
@@ -120,6 +131,7 @@ export default function HistoryPage() {
                   <tr key={s.id}>
                     <td className="text-start fw-semibold">{s.name}</td>
                     <td className="text-start small">{formatDate(s.dateUtc)}</td>
+                    {isManager && <td className="text-start small">{s.registerName ?? '—'}</td>}
                     {isManager && <td className="text-start small">{s.cashierName}</td>}
                     <td className="text-start small d-none d-md-table-cell">{s.customerName}</td>
                     <td className="text-start">

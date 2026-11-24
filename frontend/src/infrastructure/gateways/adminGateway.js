@@ -3,6 +3,7 @@ export function createAdminGateway(http) {
   return {
     users: () => http.request('GET', '/api/admin/users'),
     cajas: () => http.request('GET', '/api/admin/cajas'),
+    createCaja: (name) => http.request('POST', '/api/admin/cajas', { body: { name } }),
     createUser: (body) => http.request('POST', '/api/admin/users', { body }),
     setRole: (id, role) => http.request('PUT', `/api/admin/users/${id}/role`, { body: { role } }),
     setActive: (id, active) => http.request('PUT', `/api/admin/users/${id}/active`, { body: { active } }),

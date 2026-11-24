@@ -45,7 +45,7 @@ export default function AdminProductsPanel() {
           <div className="input-group input-group-sm">
             <span className="input-group-text"><i className="bi bi-search" /></span>
             <input id="adp-search" className="form-control" value={vm.text} maxLength={Limits.productNameMax} autoComplete="off"
-              placeholder="Nombre o código" onChange={filtered('search', Limits.productNameMax, vm.setText)} />
+              placeholder="Escriba para filtrar por nombre o código" onChange={filtered('search', Limits.productNameMax, vm.setText)} />
             {vm.text && (
               <button type="button" className="btn btn-outline-secondary" aria-label="Borrar la búsqueda" onClick={() => vm.setText('')}>
                 <i className="bi bi-x-lg" />
@@ -66,14 +66,13 @@ export default function AdminProductsPanel() {
       )}
       <ErrorAlert error={vm.actionError} />
       {vm.status === 'error' && <ErrorAlert error={vm.error} onRetry={vm.retry} />}
-      {vm.status === 'idle' && <p className="text-secondary small">{M.SearchHint}</p>}
-      {vm.status === 'loading' && <div className="text-secondary small"><span className="spinner-border spinner-border-sm me-2" />Buscando…</div>}
+      {vm.status === 'loading' && vm.items.length === 0 && <div className="text-secondary small"><span className="spinner-border spinner-border-sm me-2" />Buscando…</div>}
 
-      {vm.status === 'ready' && (
-        <div className="table-responsive">
+      {(vm.status === 'ready' || vm.items.length > 0) && (
+        <div className={`table-responsive ${vm.status === 'loading' ? 'opacity-50' : ''}`}>
           <table className="table table-sm align-middle">
             <caption className="small text-secondary">
-              {vm.items.length} producto{vm.items.length === 1 ? '' : 's'}{vm.items.length >= 30 ? ' (se muestran los primeros 30; escriba más para acotar)' : ''}
+              {vm.items.length} producto{vm.items.length === 1 ? '' : 's'}{vm.items.length >= 50 ? ' (se muestran los primeros 50; escriba para acotar)' : ''}
             </caption>
             <thead><tr><th>Código</th><th>Producto</th><th className="text-end">Precio sin IVA</th><th className="text-end">Stock</th><th>Ajustar stock</th></tr></thead>
             <tbody>
