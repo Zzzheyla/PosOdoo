@@ -43,7 +43,8 @@ public class OdooAdminGateway(OdooJson2Client client) : IAdminGateway
 
         var users = await client.Call("res.users", "search_read", new
         {
-            domain = new object[] { new object[] { "share", "=", false } },
+            // __system__ es OdooBot, un usuario interno de Odoo que no es una persona.
+            domain = new object[] { new object[] { "share", "=", false }, new object[] { "login", "!=", "__system__" } },
             fields = new[] { "id", "name", "login", "active", "group_ids" },
             order = "name asc",
             context = ActiveTestOff
