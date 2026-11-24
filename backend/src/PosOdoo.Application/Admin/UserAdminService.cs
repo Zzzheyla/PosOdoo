@@ -66,6 +66,24 @@ public class UserAdminService(IAdminGateway gateway, ICurrentUser currentUser)
         await gateway.UpdateUser(userId, name, password, ct);
     }
 
+    public async Task CloseCaja(int cajaId, CancellationToken ct = default)
+    {
+        EnsureManager();
+        var caja = (await gateway.ListCajas(ct)).FirstOrDefault(c => c.Id == cajaId) ?? throw new NotFoundException("La caja no existe.");
+        if (!caja.IsOpen)
+            throw new ValidationException("id", $"La caja «{caja.Name}» ya está cerrada.");
+        await gateway.CloseCaja(cajaId, ct);
+    }
+
+    public async Task OpenCaja(int cajaId, CancellationToken ct = default)
+    {
+        EnsureManager();
+        var caja = (await gateway.ListCajas(ct)).FirstOrDefault(c => c.Id == cajaId) ?? throw new NotFoundException("La caja no existe.");
+        if (caja.IsOpen)
+            throw new ValidationException("id", $"La caja «{caja.Name}» ya está abierta.");
+        await gateway.OpenCaja(cajaId, currentUser.UserId, ct);
+    }
+
     public async Task DeleteCaja(int cajaId, CancellationToken ct = default)
     {
         EnsureManager();

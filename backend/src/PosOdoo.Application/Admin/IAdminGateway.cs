@@ -17,6 +17,10 @@ public interface IAdminGateway
     Task UpdateProfile(int userId, string name, string login, string? newPassword, CancellationToken ct = default);
     Task UpdateUser(int userId, string name, string? password, CancellationToken ct = default);
     /// <summary>Cierra las sesiones abiertas de la caja y la archiva (las ventas ya hechas se conservan).</summary>
+    /// <summary>Cierra la sesión abierta de la caja (sus ventas pasan a Contabilizada).</summary>
+    Task CloseCaja(int cajaId, CancellationToken ct = default);
+    /// <summary>Abre una sesión nueva en la caja para que sus cajeros puedan vender.</summary>
+    Task OpenCaja(int cajaId, int openedByUserId, CancellationToken ct = default);
     Task DeleteCaja(int cajaId, CancellationToken ct = default);
     Task SetRole(int userId, PosRole role, CancellationToken ct = default);
     Task SetActive(int userId, bool active, CancellationToken ct = default);

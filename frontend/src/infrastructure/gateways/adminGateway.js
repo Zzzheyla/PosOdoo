@@ -4,6 +4,8 @@ export function createAdminGateway(http) {
     users: () => http.request('GET', '/api/admin/users'),
     cajas: () => http.request('GET', '/api/admin/cajas'),
     updateUser: (id, body) => http.request('PUT', `/api/admin/users/${id}`, { body }),
+    closeCaja: (id) => http.request('POST', `/api/admin/cajas/${id}/close`),
+    openCaja: (id) => http.request('POST', `/api/admin/cajas/${id}/open`),
     deleteCaja: (id) => http.request('DELETE', `/api/admin/cajas/${id}`),
     updateProduct: (id, body) => http.request('PUT', `/api/admin/products/${id}`, { body }),
     deleteProduct: (id) => http.request('DELETE', `/api/admin/products/${id}`),

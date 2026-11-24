@@ -76,8 +76,13 @@ public class OdooAdminGateway(OdooJson2Client client) : IAdminGateway
             context = ActiveTestOff
         }, ct);
         var names = users.EnumerateArray().ToDictionary(u => u.GetInt("id"), u => u.GetText("name") ?? "");
+        var opened = await client.Call("pos.session", "search_read", new
+        {
+            domain = new object[] { new object[] { "state", "=", "opened" } }, fields = new[] { "config_id" }
+        }, ct);
+        var openConfigs = opened.EnumerateArray().Select(s => s.GetMany2One("config_id").Id).ToHashSet();
         return cajas.Select(c => new AdminCajaDto(c.Id, c.Name,
-            c.Cashiers.Select(id => names.GetValueOrDefault(id, $"Usuario {id}")).ToList())).ToList();
+            c.Cashiers.Select(id => names.GetValueOrDefault(id, $"Usuario {id}")).ToList(), openConfigs.Contains(c.Id))).ToList();
     }
 
     public async Task<bool> LoginExists(string login, CancellationToken ct = default) =>
@@ -191,6 +196,12 @@ public class OdooAdminGateway(OdooJson2Client client) : IAdminGateway
 
     public async Task DeleteCaja(int cajaId, CancellationToken ct = default)
     {
+        await CloseCaja(cajaId, ct);
+        await client.Call("pos.config", "write", new { ids = new[] { cajaId }, vals = new { active = false } }, ct);
+    }
+
+    public async Task CloseCaja(int cajaId, CancellationToken ct = default)
+    {
         var sessions = await client.Call("pos.session", "search", new
         {
             domain = new object[] { new object[] { "config_id", "=", cajaId }, new object[] { "state", "!=", "closed" } }
@@ -203,7 +214,33 @@ public class OdooAdminGateway(OdooJson2Client client) : IAdminGateway
                 throw new Application.Gateways.ErpRejectedException(
                     $"No se pudo cerrar la sesión de la caja: {result.GetText("message") ?? "Odoo no dio detalles"}");
         }
-        await client.Call("pos.config", "write", new { ids = new[] { cajaId }, vals = new { active = false } }, ct);
+    }
+
+    public async Task OpenCaja(int cajaId, int openedByUserId, CancellationToken ct = default)
+    {
+        // Si quedó una sesión a medias (por ejemplo, en control de apertura) se continúa esa; si no, se crea una nueva.
+        var pending = await client.Call("pos.session", "search_read", new
+        {
+            domain = new object[] { new object[] { "config_id", "=", cajaId }, new object[] { "state", "!=", "closed" } },
+            fields = new[] { "state" }, limit = 1
+        }, ct);
+        var row = pending.EnumerateArray().FirstOrDefault();
+        int sessionId;
+        if (row.ValueKind == System.Text.Json.JsonValueKind.Object)
+        {
+            if (row.GetText("state") == "opened") return;
+            sessionId = row.GetInt("id");
+        }
+        else
+        {
+            var created = await client.Call("pos.session", "create", new
+            {
+                vals_list = new[] { new { config_id = cajaId, user_id = openedByUserId } }
+            }, ct);
+            sessionId = created.EnumerateArray().First().GetInt32();
+        }
+        await client.Call("pos.session", "set_opening_control",
+            new { ids = new[] { sessionId }, cashbox_value = 0, notes = "" }, ct);
     }
 
     public async Task SetRole(int userId, PosRole role, CancellationToken ct = default)

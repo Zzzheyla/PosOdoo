@@ -50,6 +50,8 @@ export function createAdministration({ adminGateway }) {
       return adminGateway.updateUser(id, { name: form.name.trim(), password: form.password || null })
     },
     deleteCaja: (id) => adminGateway.deleteCaja(id),
+    closeCaja: (id) => adminGateway.closeCaja(id),
+    openCaja: (id) => adminGateway.openCaja(id),
     async updateProduct(id, form) {
       const result = productValidator.validate(form)
       if (!result.isValid) {

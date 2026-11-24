@@ -69,6 +69,22 @@ export function useAdminUsers() {
     }
   }, [administration, load])
 
+  /** Cierra o abre la sesión de una caja y deja un aviso con lo que pasó. */
+  const toggleCaja = useCallback(async (caja, open) => {
+    setBusyId(`caja-${caja.id}`)
+    setActionError(null)
+    try {
+      await (open ? administration.openCaja(caja.id) : administration.closeCaja(caja.id))
+      await load()
+      setNotice({ variant: 'success', text: open ? AdminMessages.CajaOpened(caja.name) : AdminMessages.CajaClosed(caja.name) })
+    } catch (error) {
+      setActionError(error)
+      setNotice(null)
+    } finally {
+      setBusyId(null)
+    }
+  }, [administration, load])
+
   const createCaja = useCallback(async (name) => {
     await administration.createCaja(name)
     setActionError(null)
@@ -87,6 +103,7 @@ export function useAdminUsers() {
     ...state, busyId, notice, actionError, reload: load,
     dismissNotice: () => setNotice(null),
     createUser, createCaja, updateUser, deleteCaja,
+    closeCaja: (caja) => toggleCaja(caja, false), openCaja: (caja) => toggleCaja(caja, true),
     setRole: (user, role, text) => run(user.id, () => administration.setRole(user.id, role), text),
     setActive: (user, active, text) => run(user.id, () => administration.setActive(user.id, active), text),
     assignCaja: (user, cajaId, text) => run(user.id, () => administration.assignCaja(user.id, cajaId), text),

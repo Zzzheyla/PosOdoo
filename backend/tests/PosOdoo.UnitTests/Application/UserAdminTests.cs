@@ -55,6 +55,19 @@ public class UserAdminTests
     }
 
     [Fact]
+    public async Task Cierra_y_vuelve_a_abrir_una_caja_solo_cuando_corresponde()
+    {
+        var service = Service(FakeCurrentUser.Manager(6));
+        await service.CloseCaja(1);
+        await Assert.ThrowsAsync<ValidationException>(() => service.CloseCaja(1)); // ya cerrada
+        await service.OpenCaja(1);
+        await Assert.ThrowsAsync<ValidationException>(() => service.OpenCaja(1)); // ya abierta
+        await Assert.ThrowsAsync<NotFoundException>(() => service.CloseCaja(99));
+        await Assert.ThrowsAsync<ForbiddenException>(() => Service(FakeCurrentUser.Cashier(7)).CloseCaja(2));
+        Assert.Equal("caja-cerrar:1|caja-abrir:1:6", string.Join("|", gateway.Calls));
+    }
+
+    [Fact]
     public async Task Solo_se_elimina_una_caja_sin_cajeros_y_nunca_la_ultima()
     {
         var service = Service(FakeCurrentUser.Manager(6));

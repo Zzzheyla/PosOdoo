@@ -30,6 +30,18 @@ public class FakeAdminGateway : IAdminGateway
         Calls.Add($"user:{userId}:{name}:{password}");
         return Task.CompletedTask;
     }
+    public Task CloseCaja(int cajaId, CancellationToken ct = default)
+    {
+        Calls.Add($"caja-cerrar:{cajaId}");
+        CajasList[CajasList.FindIndex(c => c.Id == cajaId)] = CajasList.First(c => c.Id == cajaId) with { IsOpen = false };
+        return Task.CompletedTask;
+    }
+    public Task OpenCaja(int cajaId, int openedByUserId, CancellationToken ct = default)
+    {
+        Calls.Add($"caja-abrir:{cajaId}:{openedByUserId}");
+        CajasList[CajasList.FindIndex(c => c.Id == cajaId)] = CajasList.First(c => c.Id == cajaId) with { IsOpen = true };
+        return Task.CompletedTask;
+    }
     public Task DeleteCaja(int cajaId, CancellationToken ct = default) { Calls.Add($"caja-eliminar:{cajaId}"); return Task.CompletedTask; }
     public Task<bool> LoginExists(string login, CancellationToken ct = default) => Task.FromResult(Logins.Contains(login));
     public HashSet<string> CajaNames { get; } = ["caja 1", "caja 2"];

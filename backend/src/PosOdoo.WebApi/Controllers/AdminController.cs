@@ -59,6 +59,22 @@ public static class AdminController
             .WithSummary("Crear una caja (con efectivo propio y sesión abierta)")
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
+        admin.MapPost("/cajas/{id:int}/close", async (int id, UserAdminService service, CancellationToken ct) =>
+            {
+                await service.CloseCaja(id, ct);
+                return Results.NoContent();
+            })
+            .WithSummary("Cerrar la sesión de una caja (sus ventas pasan a Contabilizada)")
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
+        admin.MapPost("/cajas/{id:int}/open", async (int id, UserAdminService service, CancellationToken ct) =>
+            {
+                await service.OpenCaja(id, ct);
+                return Results.NoContent();
+            })
+            .WithSummary("Abrir una sesión nueva en una caja cerrada")
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
         admin.MapDelete("/cajas/{id:int}", async (int id, UserAdminService service, CancellationToken ct) =>
             {
                 await service.DeleteCaja(id, ct);
