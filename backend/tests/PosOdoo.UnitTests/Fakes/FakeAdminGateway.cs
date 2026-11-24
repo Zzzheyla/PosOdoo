@@ -10,7 +10,18 @@ public class FakeAdminGateway : IAdminGateway
     public List<string> Calls { get; } = [];
 
     public Task<IReadOnlyList<AdminUserDto>> ListUsers(CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<AdminUserDto>>([]);
+        Task.FromResult<IReadOnlyList<AdminUserDto>>(
+        [
+            new(6, "Ana Administradora", "ana@posodoo.local", "Administrador", true, null, null),
+            new(7, "Carlos Cajero", "carlos@posodoo.local", "Cajero", true, 1, "Caja 1"),
+        ]);
+    public Task<ProfileDto?> GetProfile(int userId, CancellationToken ct = default) =>
+        Task.FromResult<ProfileDto?>(userId == 7 ? new("Carlos Cajero", "cajero1@posodoo.local") : null);
+    public Task UpdateProfile(int userId, string name, string login, string? newPassword, CancellationToken ct = default)
+    {
+        Calls.Add($"perfil:{userId}:{name}:{login}:{newPassword}");
+        return Task.CompletedTask;
+    }
     public List<AdminCajaDto> CajasList { get; } = [new(1, "Caja 1", ["Carlos"]), new(2, "Caja 2", [])];
     public Task<IReadOnlyList<AdminCajaDto>> ListCajas(CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<AdminCajaDto>>(CajasList);

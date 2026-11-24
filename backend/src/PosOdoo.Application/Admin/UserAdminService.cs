@@ -54,6 +54,15 @@ public class UserAdminService(IAdminGateway gateway, ICurrentUser currentUser)
         if (password is not null && (password.Length < PasswordMinLength || password.Length > TextRules.PasswordMaxLength || password.Any(char.IsWhiteSpace)))
             errors.Add(new("password", $"La contraseña debe tener entre {PasswordMinLength} y {TextRules.PasswordMaxLength} caracteres, sin espacios."));
         if (errors.Count > 0) throw new ValidationException(errors);
+
+        if (password is not null)
+        {
+            var target = (await gateway.ListUsers(ct)).FirstOrDefault(u => u.Id == userId)
+                ?? throw new NotFoundException("El usuario no existe.");
+            if (target.Role != PosRoleNames.Cashier)
+                throw new ValidationException("password",
+                    "Solo puede cambiar la contraseña de un cajero. Cada administrador cambia la suya en «Mi perfil».");
+        }
         await gateway.UpdateUser(userId, name, password, ct);
     }
 

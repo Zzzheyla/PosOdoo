@@ -5,6 +5,8 @@ import { createFindCustomer } from '../application/usecases/customers'
 import { createLoadSaleSetup } from '../application/usecases/loadSaleSetup'
 import { createSalesHistory } from '../application/usecases/salesHistory'
 import { createListCategories, createRefreshStock, createSearchProducts } from '../application/usecases/searchProducts'
+import { createProfile } from '../application/usecases/profile'
+import { createProfileGateway } from '../infrastructure/gateways/profileGateway'
 import { createAdminGateway } from '../infrastructure/gateways/adminGateway'
 import { createAuthGateway } from '../infrastructure/gateways/authGateway'
 import { createCustomersGateway } from '../infrastructure/gateways/customersGateway'
@@ -34,6 +36,7 @@ const authGateway = createAuthGateway(http, tokenStorage)
 const customersGateway = createCustomersGateway(http)
 const usersGateway = createUsersGateway(http)
 const adminGateway = createAdminGateway(http)
+const profileGateway = createProfileGateway(http)
 
 export const container = Object.freeze({
   auth: createAuthentication({ authGateway }),
@@ -44,6 +47,7 @@ export const container = Object.freeze({
   salesHistory: createSalesHistory({ salesGateway, usersGateway, adminGateway }),
   findCustomer: createFindCustomer({ customersGateway }),
   administration: createAdministration({ adminGateway }),
+  profile: createProfile({ profileGateway }),
   /** Una instancia por pantalla de venta: guarda la clave de la operación pendiente. */
   createCheckout: () => createCheckout({ salesGateway, newKey: () => crypto.randomUUID() }),
 })

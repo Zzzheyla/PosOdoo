@@ -45,6 +45,16 @@ public class UserAdminTests
     }
 
     [Fact]
+    public async Task La_contrasena_de_un_administrador_no_la_cambia_otro_administrador()
+    {
+        var service = Service(FakeCurrentUser.Manager(6));
+        await Assert.ThrowsAsync<ValidationException>(() => service.UpdateUser(6, new("Ana Mora", "nueva12345")));
+        await Assert.ThrowsAsync<NotFoundException>(() => service.UpdateUser(99, new("Ana Mora", "nueva12345")));
+        await service.UpdateUser(6, new("Ana Mora", null)); // el nombre sí se puede editar
+        Assert.Equal("user:6:Ana Mora:", string.Join("|", gateway.Calls));
+    }
+
+    [Fact]
     public async Task Solo_se_elimina_una_caja_sin_cajeros_y_nunca_la_ultima()
     {
         var service = Service(FakeCurrentUser.Manager(6));

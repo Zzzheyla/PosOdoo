@@ -11,6 +11,10 @@ public record CreateCajaRequest(string? Name);
 
 public record UpdateUserRequest(string? Name, string? Password);
 
+public record ProfileDto(string Name, string Login);
+
+public record UpdateProfileRequest(string? Name, string? Login, string? CurrentPassword, string? NewPassword);
+
 public record SetRoleRequest(string? Role);
 
 public record SetActiveRequest(bool Active);

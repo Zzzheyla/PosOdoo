@@ -32,12 +32,13 @@ export default function EditUserDialog({ show, user, onSave, onClose }) {
     if (!validation.validateAll()) return
     setState({ busy: true, error: null })
     try {
-      await onSave(form)
+      await onSave(canSetPassword ? form : { ...form, password: '' })
       close()
     } catch (error) {
       setState({ busy: false, error })
     }
   }
+  const canSetPassword = user?.role === 'Cajero'
   const invalid = (field) => (validation.errorsFor(field).length ? 'is-invalid' : '')
 
   return (
@@ -63,6 +64,7 @@ export default function EditUserDialog({ show, user, onSave, onClose }) {
             autoComplete="off" onChange={filtered('name', Limits.nameMax, change('name'))} />
           <FieldError messages={validation.errorsFor('name')} />
         </div>
+        {canSetPassword ? (
         <div>
           <label htmlFor="eu-pwd" className="form-label">Contraseña nueva <span className="text-secondary">(opcional)</span></label>
           <div className="input-group">
@@ -77,6 +79,11 @@ export default function EditUserDialog({ show, user, onSave, onClose }) {
           <div className="form-text">{M.PasswordOptional} Entre {Limits.passwordMin} y {Limits.passwordMax} caracteres, sin espacios.</div>
           <FieldError messages={validation.errorsFor('password')} />
         </div>
+        ) : (
+          <div className="alert alert-secondary small py-2 mb-0">
+            <i className="bi bi-info-circle me-1" />Un administrador cambia su propia contraseña desde «Mi perfil».
+          </div>
+        )}
       </form>
     </Modal>
   )

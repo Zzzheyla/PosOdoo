@@ -167,6 +167,21 @@ public class OdooAdminGateway(OdooJson2Client client) : IAdminGateway
         return ids.EnumerateArray().First().GetInt32();
     }
 
+    public async Task<ProfileDto?> GetProfile(int userId, CancellationToken ct = default)
+    {
+        var rows = await client.Call("res.users", "read", new { ids = new[] { userId }, fields = new[] { "name", "login" } }, ct);
+        var row = rows.EnumerateArray().FirstOrDefault();
+        return row.ValueKind == System.Text.Json.JsonValueKind.Object
+            ? new ProfileDto(row.GetText("name") ?? "", row.GetText("login") ?? "") : null;
+    }
+
+    public async Task UpdateProfile(int userId, string name, string login, string? newPassword, CancellationToken ct = default)
+    {
+        var vals = new Dictionary<string, object> { ["name"] = name, ["login"] = login };
+        if (newPassword is not null) vals["password"] = newPassword;
+        await client.Call("res.users", "write", new { ids = new[] { userId }, vals }, ct);
+    }
+
     public async Task UpdateUser(int userId, string name, string? password, CancellationToken ct = default)
     {
         var vals = new Dictionary<string, object> { ["name"] = name };

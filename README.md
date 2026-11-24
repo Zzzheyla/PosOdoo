@@ -293,3 +293,9 @@ electrónica del SRI (fuera del alcance, sección 12 del enunciado); por eso el 
   (`GET /api/products/stock?ids=`): solo cambia el número, sin spinner, sin recargar la lista y sin tocar las cantidades del carrito;
   si el stock baja de lo que hay en el carrito, aparece el aviso y la venta no se puede guardar. Las instalaciones nuevas ya lo traen; en una base existente:
   `powershell -ExecutionPolicy Bypass -File .\scripts\instalar-inventario.ps1` (con 1 millón de productos tarda ~7 minutos, una sola vez).
+
+## Mi perfil
+
+Cajeros y administradores tienen la pantalla **Mi perfil** (clic en su nombre en la barra superior) para cambiar su nombre,
+su correo de acceso y su contraseña. Siempre se pide la contraseña actual; al guardar se cierra la sesión para entrar con los datos nuevos.
+El administrador solo puede cambiar la contraseña de **cajeros** desde Administración → Usuarios; la de otro administrador no.

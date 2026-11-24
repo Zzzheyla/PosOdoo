@@ -13,6 +13,8 @@ public interface IAdminGateway
     /// <summary>Crea la caja con su efectivo propio y le abre la sesión a nombre de openedByUserId.</summary>
     Task<int> CreateCaja(string name, int openedByUserId, CancellationToken ct = default);
     Task<int> CreateUser(string name, string login, string password, PosRole role, CancellationToken ct = default);
+    Task<ProfileDto?> GetProfile(int userId, CancellationToken ct = default);
+    Task UpdateProfile(int userId, string name, string login, string? newPassword, CancellationToken ct = default);
     Task UpdateUser(int userId, string name, string? password, CancellationToken ct = default);
     /// <summary>Cierra las sesiones abiertas de la caja y la archiva (las ventas ya hechas se conservan).</summary>
     Task DeleteCaja(int cajaId, CancellationToken ct = default);
