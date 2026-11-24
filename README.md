@@ -304,3 +304,10 @@ El administrador solo puede cambiar la contraseña de **cajeros** desde Administ
 
 El historial de ventas y el panel de administración (usuarios, cajas y productos) consultan la API cada 8 segundos y al volver a la pestaña.
 Es silencioso: sin spinner y solo se repinta si algo cambió, así que lo que se modifique en Odoo aparece sin pulsar F5.
+
+## Ventas pendientes (guardar sin cobrar)
+
+En **Vender**, el botón **Guardar sin cobrar** deja la venta como orden en **borrador** en Odoo (estado *Pendiente*): no mueve stock ni caja.
+Desde su detalle se puede **Cobrar** (elige método de pago y efectivo) o **Cancelar venta**. Odoo solo permite cancelar órdenes en borrador;
+una orden ya pagada no se puede cancelar. El cajero gestiona las suyas y el administrador todas. Filtro **Pendientes** en el historial.
+API: `POST /api/sales/pending`, `POST /api/sales/pending/{id}/pay`, `POST /api/sales/pending/{id}/cancel`.

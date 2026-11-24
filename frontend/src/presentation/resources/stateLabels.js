@@ -1,5 +1,5 @@
 export const ORDER_STATE_LABELS = {
-  draft: 'Borrador',
+  draft: 'Pendiente',
   paid: 'Pagada',
   done: 'Contabilizada',
   invoiced: 'Facturada',
@@ -10,7 +10,7 @@ export const ORDER_STATE_BADGES = {
   paid: 'text-bg-success',
   done: 'text-bg-primary',
   invoiced: 'text-bg-info',
-  draft: 'text-bg-secondary',
+  draft: 'text-bg-warning',
   cancel: 'text-bg-danger',
 }
 

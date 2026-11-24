@@ -1,0 +1,36 @@
+using PosOdoo.Application.UseCases.PendingSales;
+
+namespace PosOdoo.WebApi.Controllers;
+
+/// <summary>Ventas guardadas sin cobrar: se guardan, se cobran o se cancelan (solo en borrador).</summary>
+public static class PendingSalesController
+{
+    public static WebApplication UsePendingSalesController(this WebApplication app)
+    {
+        var group = app.MapGroup("/api/sales/pending").WithTags("Ventas pendientes").RequireAuthorization();
+
+        group.MapPost("", async (SavePendingRequest request, IPendingSaleService service, CancellationToken ct) =>
+            {
+                var result = await service.Save(request, ct);
+                return Results.Created($"/api/sales/{result.OrderId}", result);
+            })
+            .WithSummary("Guardar una venta sin cobrar (queda en borrador en Odoo)")
+            .Produces<PendingSaleDto>(StatusCodes.Status201Created)
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
+        group.MapPost("/{id:int}/pay", async (int id, PayPendingRequest request, IPendingSaleService service, CancellationToken ct) =>
+                Results.Ok(await service.Pay(id, request, ct)))
+            .WithSummary("Cobrar una venta pendiente")
+            .Produces<PendingSaleDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
+        group.MapPost("/{id:int}/cancel", async (int id, IPendingSaleService service, CancellationToken ct) =>
+            {
+                await service.Cancel(id, ct);
+                return Results.NoContent();
+            })
+            .WithSummary("Cancelar una venta pendiente (solo si sigue en borrador)")
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+        return app;
+    }
+}

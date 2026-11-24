@@ -102,10 +102,12 @@ export function useSalesHistory(pageSize = 10) {
 export function useSaleDetail(id) {
   const { salesHistory } = useDependencies()
   const [state, setState] = useState({ status: 'loading', data: null, error: null })
+  const [version, setVersion] = useState(0)
 
   useEffect(() => {
     let active = true
-    setState({ status: 'loading', data: null, error: null })
+    // Al recargar tras cobrar o cancelar se conserva lo que hay en pantalla (sin spinner ni parpadeo).
+    if (version === 0) setState({ status: 'loading', data: null, error: null })
     salesHistory
       .detail(id)
       .then((data) => active && setState({ status: 'ready', data, error: null }))
@@ -113,7 +115,7 @@ export function useSaleDetail(id) {
     return () => {
       active = false
     }
-  }, [salesHistory, id])
+  }, [salesHistory, id, version])
 
-  return state
+  return { ...state, reload: () => setVersion((v) => v + 1) }
 }

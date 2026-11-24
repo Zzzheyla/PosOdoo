@@ -70,6 +70,14 @@ public record NewCustomer(CustomerIdentification Identification, string Name, st
 /// (el agregado ya lleva cajero, cliente y pago).</summary>
 public record SaleRegistration(SaleAggregate Sale, int SessionId, int PaymentMethodId);
 
+/// <summary>Venta guardada sin cobrar: queda como orden en borrador (estado "draft") hasta que se cobre o se cancele.</summary>
+public record PendingSaleRegistration(SaleAggregate Sale, int SessionId, string Uuid);
+
+/// <summary>Cobro de una orden en borrador: mismos montos que una venta normal (el cambio va aparte).</summary>
+public record PendingSalePayment(
+    int OrderId, string Uuid, int SessionId, int PaymentMethodId,
+    decimal Total, decimal Tax, decimal AmountReceived, decimal Change);
+
 /// <summary>Búsqueda en el catálogo: texto (nombre, código o código de barras) y categoría del POS, ambos opcionales.</summary>
 /// <summary>Filtros del catálogo: cada campo se busca por separado y se combinan con "Y".</summary>
 /// <summary>Stock de un producto según Odoo. TracksStock = false: no controla inventario (sin límite).</summary>

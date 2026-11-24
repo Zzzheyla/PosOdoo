@@ -1,4 +1,5 @@
-﻿import { createAdministration } from '../application/usecases/administration'
+﻿import { createPendingSales } from '../application/usecases/pendingSales'
+import { createAdministration } from '../application/usecases/administration'
 import { createAuthentication } from '../application/usecases/authentication'
 import { createCheckout } from '../application/usecases/checkoutSale'
 import { createFindCustomer } from '../application/usecases/customers'
@@ -48,6 +49,7 @@ export const container = Object.freeze({
   findCustomer: createFindCustomer({ customersGateway }),
   administration: createAdministration({ adminGateway }),
   profile: createProfile({ profileGateway }),
+  pendingSales: createPendingSales({ salesGateway }),
   /** Una instancia por pantalla de venta: guarda la clave de la operación pendiente. */
   createCheckout: () => createCheckout({ salesGateway, newKey: () => crypto.randomUUID() }),
 })

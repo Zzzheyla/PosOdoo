@@ -245,6 +245,78 @@ public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> option
             "Odoo aceptó la petición pero la venta no aparece registrada.", requestMayHaveBeenProcessed: true);
     }
 
+    /// <summary>Guarda la venta como orden en borrador (sin pago). Odoo la reconoce luego por su uuid.</summary>
+    public async Task<ErpSaleRecord> SavePendingSale(PendingSaleRegistration registration, CancellationToken ct = default)
+    {
+        var sale = registration.Sale;
+        var order = new Dictionary<string, object>
+        {
+            ["uuid"] = registration.Uuid,
+            ["session_id"] = registration.SessionId,
+            ["user_id"] = sale.CashierUserId!.Value,
+            ["partner_id"] = sale.CustomerPartnerId!.Value,
+            ["state"] = "draft",
+            ["lines"] = sale.Lines.Select(l => new object[]
+            {
+                0, 0, new Dictionary<string, object>
+                {
+                    ["uuid"] = Guid.NewGuid().ToString(),
+                    ["product_id"] = l.ProductId,
+                    ["qty"] = l.Quantity,
+                    ["price_unit"] = l.UnitPrice,
+                    ["discount"] = l.DiscountPercent,
+                    ["price_subtotal"] = l.Subtotal,
+                    ["price_subtotal_incl"] = l.Total,
+                    ["tax_ids"] = new object[] { new object[] { 6, 0, l.TaxIds.ToArray() } }
+                }
+            }).ToArray(),
+            ["amount_tax"] = sale.Tax,
+            ["amount_total"] = sale.Total,
+            ["amount_paid"] = 0m,
+            ["amount_return"] = 0m
+        };
+        await client.Call("pos.order", "sync_from_ui", new { orders = new[] { order } }, ct);
+        return await FindSaleByKey(registration.Uuid, ct)
+            ?? throw new ErpRejectedException("Odoo aceptó la petición pero la venta pendiente no aparece registrada.");
+    }
+
+    /// <summary>Cobra la orden en borrador: se vuelve a sincronizar con el mismo uuid, ahora con su pago (así lo hace el POS de Odoo).</summary>
+    public async Task<ErpSaleRecord> PayPendingSale(PendingSalePayment payment, CancellationToken ct = default)
+    {
+        var order = new Dictionary<string, object>
+        {
+            ["uuid"] = payment.Uuid,
+            ["session_id"] = payment.SessionId,
+            ["state"] = "paid",
+            // Las líneas ya están en la orden en borrador; Odoo igual espera la clave (vacía = no se tocan).
+            ["lines"] = Array.Empty<object>(),
+            ["payment_ids"] = new object[]
+            {
+                new object[] { 0, 0, new Dictionary<string, object>
+                {
+                    ["uuid"] = Guid.NewGuid().ToString(),
+                    ["payment_method_id"] = payment.PaymentMethodId,
+                    ["amount"] = payment.AmountReceived
+                } }
+            },
+            ["amount_tax"] = payment.Tax,
+            ["amount_total"] = payment.Total,
+            ["amount_paid"] = payment.AmountReceived,
+            ["amount_return"] = -payment.Change
+        };
+        await client.Call("pos.order", "sync_from_ui", new { orders = new[] { order } }, ct);
+        return await FindSaleByKey(payment.Uuid, ct)
+            ?? throw new ErpRejectedException("Odoo aceptó el cobro pero la venta no aparece registrada.");
+    }
+
+    /// <summary>Cancela una orden en borrador. Odoo no permite cancelar una ya pagada (devuelve error).</summary>
+    public async Task<string> CancelPendingSale(int orderId, CancellationToken ct = default)
+    {
+        await client.Call("pos.order", "write", new { ids = new[] { orderId }, vals = new { state = "cancel" } }, ct);
+        var rows = await client.Call("pos.order", "read", new { ids = new[] { orderId }, fields = new[] { "state" } }, ct);
+        return rows.EnumerateArray().FirstOrDefault().GetText("state") ?? "";
+    }
+
     /// <summary>
     /// Tope del conteo cuando se filtra por cliente: contar 600 000 coincidencias de un nombre muy común
     /// tardaría más de 1 s; se cuenta hasta este número y la vista muestra "más de 10.000".
@@ -430,13 +502,18 @@ public class OdooPosGateway(OdooJson2Client client, IOptions<OdooOptions> option
     internal static string DisplayState(string state, bool hasInvoice) =>
         hasInvoice && state is "paid" or "done" ? "invoiced" : state;
 
+    /// <summary>Odoo nombra "/" a la orden hasta que se cobra: mientras tanto se muestra su referencia.</summary>
+    internal static string OrderName(string? name, string? reference, string? state) =>
+        !string.IsNullOrWhiteSpace(name) && name != "/" ? name
+        : state == "draft" ? $"Pendiente {reference}".Trim() : reference ?? "";
+
     static ErpSaleRecord MapOrder(JsonElement o)
     {
         var cashier = o.GetMany2One("user_id");
         var customer = o.GetMany2One("partner_id");
         return new(
             o.GetInt("id"),
-            o.GetText("name") ?? "",
+            OrderName(o.GetText("name"), o.GetText("pos_reference"), o.GetText("state")),
             o.GetText("pos_reference") ?? "",
             o.GetText("uuid") ?? "",
             DisplayState(o.GetText("state") ?? "", o.GetMany2One("account_move").Id > 0),

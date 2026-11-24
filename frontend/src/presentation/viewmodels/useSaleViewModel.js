@@ -3,6 +3,7 @@ import { Cart } from '../../domain/Cart'
 import { IdentificationType, validateIdentification } from '../../domain/identification'
 import { cashPayment } from '../../domain/payment'
 import { sellableStock, withStock } from '../../domain/stock'
+import { ErrorKind, OperationError } from '../../application/OperationError'
 import { useDependencies } from '../../ioc/DependencyContext'
 import { saleValidator } from '../../validation/validators/saleValidator'
 import { useModelValidation } from './useModelValidation'
@@ -16,7 +17,7 @@ export const STOCK_REFRESH_MS = 2000
  * La lógica de negocio está en Cart (dominio) y checkoutSale (aplicación), no aquí.
  */
 export function useSaleViewModel() {
-  const { searchProducts, listCategories, refreshStock, loadSaleSetup, createCheckout, findCustomer } = useDependencies()
+  const { searchProducts, listCategories, refreshStock, loadSaleSetup, createCheckout, findCustomer, pendingSales } = useDependencies()
   const checkout = useMemo(() => createCheckout(), [createCheckout])
 
   const [setup, setSetup] = useState({ status: 'loading', session: null, discounts: [], error: null })
@@ -31,6 +32,8 @@ export function useSaleViewModel() {
   const [customer, setCustomer] = useState(emptyCustomer)
   const [submit, setSubmit] = useState({ status: 'idle', result: null, error: null })
   const [cartError, setCartError] = useState(null)
+  // Venta guardada sin cobrar: queda en borrador en Odoo hasta que se cobre o se cancele.
+  const [saved, setSaved] = useState({ status: 'idle', result: null, error: null })
   // Texto que el cajero escribe en cada cantidad. Si no es válido (vacío, 0...), se muestra el aviso,
   // el carrito conserva la última cantidad válida y la venta NO se puede guardar hasta corregirlo.
   const [quantityDrafts, setQuantityDrafts] = useState({})
@@ -283,7 +286,23 @@ export function useSaleViewModel() {
     }
   }
 
+  const savePending = async () => {
+    if (saved.status === 'saving' || submit.status === 'submitting' || cart.isEmpty) return
+    if (Object.keys(quantityDrafts).length > 0) {
+      setSaved({ status: 'error', result: null, error: new OperationError({ kind: ErrorKind.Validation, message: 'Corrija las cantidades con error antes de guardar la venta.' }) })
+      return
+    }
+    setSaved({ status: 'saving', result: null, error: null })
+    try {
+      const result = await pendingSales.save({ cart, discountCode, customer: customerPayload() })
+      setSaved({ status: 'success', result, error: null })
+    } catch (error) {
+      setSaved({ status: 'error', result: null, error })
+    }
+  }
+
   const resetForm = () => {
+    setSaved({ status: 'idle', result: null, error: null })
     checkout.reset()
     setCart(Cart.empty())
     setQuantityDrafts({})
@@ -327,8 +346,8 @@ export function useSaleViewModel() {
       for (const key of Object.keys(changes)) validation.touch(`customer.${key}`)
       updateCustomer(changes)
     },
-    validation,
-    canCharge,
+    saved, savePending,
+    validation,    canCharge,
     submit, confirmSale, newSale,
     pendingKey: checkout.pendingKey,
   }

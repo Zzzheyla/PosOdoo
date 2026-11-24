@@ -1,6 +1,6 @@
 import { Limits } from '../../validation/textRules'
 
-export const SALE_STATES = ['paid', 'done', 'invoiced', 'cancel']
+export const SALE_STATES = ['draft', 'paid', 'done', 'invoiced', 'cancel']
 export const PERIODS = ['today', '7d', '30d', 'all']
 
 /**

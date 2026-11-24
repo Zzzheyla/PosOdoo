@@ -86,6 +86,33 @@ public class FakePosErpGateway : IPosErpGateway
         return Task.FromResult(Saved[sale.IdempotencyKey]);
     }
 
+    public Task<ErpSaleRecord> SavePendingSale(PendingSaleRegistration registration, CancellationToken ct = default)
+    {
+        var sale = registration.Sale;
+        var customer = Customers.First(c => c.PartnerId == sale.CustomerPartnerId);
+        var record = new ErpSaleRecord(Saved.Count + 1, $"My Company - {Saved.Count + 1:000000}", "260-1-000001",
+            registration.Uuid, "draft", DateTime.UtcNow, sale.Tax, sale.Total, 0m, 0m,
+            Session?.Name, sale.CashierUserId!.Value, $"Usuario {sale.CashierUserId}", customer.PartnerId, customer.Name);
+        Saved[registration.Uuid] = record;
+        return Task.FromResult(record);
+    }
+
+    public PendingSalePayment? LastPendingPayment { get; private set; }
+
+    public Task<ErpSaleRecord> PayPendingSale(PendingSalePayment payment, CancellationToken ct = default)
+    {
+        LastPendingPayment = payment;
+        var current = Saved[payment.Uuid];
+        return Task.FromResult(Saved[payment.Uuid] = current with { State = "paid", AmountPaid = payment.AmountReceived - payment.Change, AmountReturn = payment.Change });
+    }
+
+    public Task<string> CancelPendingSale(int orderId, CancellationToken ct = default)
+    {
+        var current = Saved.Values.First(s => s.Id == orderId);
+        Saved[current.Uuid] = current with { State = "cancel" };
+        return Task.FromResult("cancel");
+    }
+
     public Task<SalesPage> SearchSales(int offset, int limit, SalesQuery query, CancellationToken ct = default)
     {
         LastSalesQuery = query;

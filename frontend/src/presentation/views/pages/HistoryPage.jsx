@@ -11,6 +11,7 @@ import SegmentedControl from '../components/SegmentedControl'
 
 const STATE_OPTIONS = [
   { value: null, label: 'Todas' },
+  { value: 'draft', label: 'Pendientes' },
   { value: 'paid', label: 'Pagadas' },
   { value: 'done', label: 'Contabilizadas' },
   { value: 'invoiced', label: 'Facturadas' },

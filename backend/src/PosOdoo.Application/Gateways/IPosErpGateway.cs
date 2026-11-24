@@ -18,6 +18,12 @@ public interface IPosErpGateway
     Task<PosSessionInfo?> GetActiveSession(int configId, CancellationToken ct = default);
     Task<ErpSaleRecord?> FindSaleByKey(string idempotencyKey, CancellationToken ct = default);
     Task<ErpSaleRecord> RegisterSale(SaleRegistration registration, CancellationToken ct = default);
+    /// <summary>Crea la orden en borrador (sin pago) y la devuelve leída desde Odoo.</summary>
+    Task<ErpSaleRecord> SavePendingSale(PendingSaleRegistration registration, CancellationToken ct = default);
+    /// <summary>Cobra una orden en borrador existente y devuelve la orden leída desde Odoo.</summary>
+    Task<ErpSaleRecord> PayPendingSale(PendingSalePayment payment, CancellationToken ct = default);
+    /// <summary>Cancela una orden en borrador y devuelve su estado real en Odoo.</summary>
+    Task<string> CancelPendingSale(int orderId, CancellationToken ct = default);
     Task<SalesPage> SearchSales(int offset, int limit, SalesQuery query, CancellationToken ct = default);
     Task<ErpSaleDetail?> GetSaleDetail(int id, CancellationToken ct = default);
 

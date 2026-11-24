@@ -18,7 +18,7 @@ public interface ISearchSalesOutputPort
 internal class SearchSalesInteractor(IPosErpGateway gateway, ICurrentUser currentUser, ISearchSalesOutputPort outputPort)
     : ISearchSalesInputPort
 {
-    public static readonly string[] States = ["paid", "done", "invoiced", "cancel"];
+    public static readonly string[] States = ["draft", "paid", "done", "invoiced", "cancel"];
     public const int MaxNumberLength = 30;
     public const int MaxCustomerLength = 60;
     public const int MaxIdentificationLength = 20;
@@ -30,7 +30,7 @@ internal class SearchSalesInteractor(IPosErpGateway gateway, ICurrentUser curren
 
         string? state = Clean(request.State)?.ToLowerInvariant();
         if (state is not null && !States.Contains(state))
-            throw new ValidationException("state", "El estado debe ser paid, done, invoiced o cancel.");
+            throw new ValidationException("state", "El estado debe ser draft, paid, done, invoiced o cancel.");
 
         var errors = new List<ValidationError>();
         string? number = Check(request.Number, "number", MaxNumberLength, c => c is >= '0' and <= '9',
