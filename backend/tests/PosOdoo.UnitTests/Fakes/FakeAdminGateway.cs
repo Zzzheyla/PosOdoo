@@ -1,0 +1,26 @@
+using PosOdoo.Application.Admin;
+using PosOdoo.Application.Security;
+
+namespace PosOdoo.UnitTests.Fakes;
+
+public class FakeAdminGateway : IAdminGateway
+{
+    public HashSet<string> Logins { get; } = ["ana@posodoo.local"];
+    public HashSet<int> Cajas { get; } = [1, 2];
+    public List<string> Calls { get; } = [];
+
+    public Task<IReadOnlyList<AdminUserDto>> ListUsers(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<AdminUserDto>>([]);
+    public Task<IReadOnlyList<AdminCajaDto>> ListCajas(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<AdminCajaDto>>([]);
+    public Task<bool> LoginExists(string login, CancellationToken ct = default) => Task.FromResult(Logins.Contains(login));
+    public Task<bool> CajaExists(int cajaId, CancellationToken ct = default) => Task.FromResult(Cajas.Contains(cajaId));
+    public Task<int> CreateUser(string name, string login, string password, PosRole role, CancellationToken ct = default)
+    {
+        Calls.Add($"create:{login}:{role}");
+        return Task.FromResult(50);
+    }
+    public Task SetRole(int userId, PosRole role, CancellationToken ct = default) { Calls.Add($"role:{userId}:{role}"); return Task.CompletedTask; }
+    public Task SetActive(int userId, bool active, CancellationToken ct = default) { Calls.Add($"active:{userId}:{active}"); return Task.CompletedTask; }
+    public Task AssignCaja(int userId, int? cajaId, CancellationToken ct = default) { Calls.Add($"caja:{userId}:{cajaId}"); return Task.CompletedTask; }
+}
