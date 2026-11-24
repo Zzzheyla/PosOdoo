@@ -1,4 +1,4 @@
-namespace PosOdoo.Application.UseCases.SearchSales;
+﻿namespace PosOdoo.Application.UseCases.SearchSales;
 
 public interface ISearchSalesInputPort
 {
@@ -18,7 +18,7 @@ public interface ISearchSalesOutputPort
 internal class SearchSalesInteractor(IPosErpGateway gateway, ICurrentUser currentUser, ISearchSalesOutputPort outputPort)
     : ISearchSalesInputPort
 {
-    public static readonly string[] States = ["paid", "done", "invoiced", "cancel"];
+    public static readonly string[] States = ["draft", "paid", "done", "invoiced", "cancel"];
     public const int MaxNumberLength = 30;
     public const int MaxCustomerLength = 60;
     public const int MaxIdentificationLength = 20;
@@ -30,16 +30,16 @@ internal class SearchSalesInteractor(IPosErpGateway gateway, ICurrentUser curren
 
         string? state = Clean(request.State)?.ToLowerInvariant();
         if (state is not null && !States.Contains(state))
-            throw new ValidationException("state", "El estado debe ser paid, done, invoiced o cancel.");
+            throw new ValidationException("state", "El estado debe ser draft, paid, done, invoiced o cancel.");
 
         var errors = new List<ValidationError>();
-        string? number = Check(request.Number, "number", MaxNumberLength, c => char.IsLetterOrDigit(c) || c is ' ' or '/' or '-',
-            "El número de orden", "letras, números, espacios, / y -", errors);
+        string? number = Check(request.Number, "number", MaxNumberLength, c => c is >= '0' and <= '9',
+            "El número de orden", "números", errors);
         string? customer = Check(request.Customer, "customer", MaxCustomerLength,
-            c => char.IsLetterOrDigit(c) || c is ' ' or '.' or '&' or '\'' or '-',
-            "El nombre del cliente", "letras, números, espacios y . & ' -", errors);
+            c => char.IsLetter(c) || c == ' ',
+            "El nombre del cliente", "letras y espacios", errors);
         string? identification = Check(request.Identification, "identification", MaxIdentificationLength,
-            char.IsLetterOrDigit, "La identificación", "letras y números", errors);
+            c => c is >= '0' and <= '9' or >= 'A' and <= 'Z' or >= 'a' and <= 'z', "La identificación", "letras y números", errors);
         if (errors.Count > 0) throw new ValidationException(errors);
 
         DateTime? from = request.From?.ToUniversalTime();
@@ -47,7 +47,8 @@ internal class SearchSalesInteractor(IPosErpGateway gateway, ICurrentUser curren
         int? cashier = currentUser.IsManager ? request.CashierId : currentUser.UserId;
 
         var result = await gateway.SearchSales((page - 1) * pageSize, pageSize,
-            new SalesQuery(cashier, state, from, number, customer, identification), ct);
+            new SalesQuery(cashier, state, from, number, customer, identification,
+                currentUser.IsManager ? request.RegisterId : null), ct);
         await outputPort.Handle(result.Items, page, pageSize, result.TotalCount, result.TotalIsCapped);
     }
 

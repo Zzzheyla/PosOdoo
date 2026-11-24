@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Puertos de salida del frontend (contratos). Los casos de uso dependen de estas formas,
  * no de fetch ni de React. La implementación HTTP vive en src/infrastructure/gateways.
  *
@@ -7,6 +7,7 @@
  *
  * @typedef {Object} ProductsGateway
  * @property {(search?: string, categoryId?: number) => Promise<Product[]>} search
+ * @property {(ids: number[]) => Promise<{id:number, tracksStock:boolean, quantityAvailable:number|null}[]>} stock
  * @property {() => Promise<{id:number, name:string}[]>} categories
  *
  * @typedef {Object} PosGateway

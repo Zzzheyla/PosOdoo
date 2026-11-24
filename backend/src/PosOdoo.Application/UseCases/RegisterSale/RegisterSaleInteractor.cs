@@ -1,6 +1,7 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using PosOdoo.Application.Discounts;
 using PosOdoo.Application.Idempotency;
+using PosOdoo.Application.UseCases.GetActiveSession;
 
 namespace PosOdoo.Application.UseCases.RegisterSale;
 
@@ -11,6 +12,7 @@ namespace PosOdoo.Application.UseCases.RegisterSale;
 /// </summary>
 internal class RegisterSaleInteractor(
     IPosErpGateway gateway,
+    ActiveSessionFinder sessionFinder,
     IIdempotencyStore idempotencyStore,
     DiscountPolicyCatalog discountCatalog,
     RegisterSaleValidator validator,
@@ -50,10 +52,7 @@ internal class RegisterSaleInteractor(
         }
 
         // 4. Comprobar contra el ERP: sesión, método de pago y productos.
-        var session = await gateway.GetActiveSession(ct);
-        if (session is null || !session.IsOpened)
-            throw new PosSessionUnavailableException(
-                "No hay una sesión de punto de venta abierta en Odoo. La venta no se envió.");
+        var session = await sessionFinder.Find("La venta no se envió.", ct);
 
         var paymentMethod = session.PaymentMethods.FirstOrDefault(m => m.Id == dto.PaymentMethodId);
         if (paymentMethod is null || !paymentMethod.IsSupported)
@@ -122,6 +121,7 @@ internal class RegisterSaleInteractor(
             .ToDictionary(p => p.Id);
 
         List<ValidationError> errors = [];
+        Dictionary<int, decimal> requested = [];
         var sale = new SaleAggregate(key);
         sale.AssignCashier(currentUser.UserId);
 
@@ -139,6 +139,16 @@ internal class RegisterSaleInteractor(
             {
                 errors.Add(new($"Lines[{i}].UnitPrice",
                     $"El precio de \"{product.Name}\" cambió a ${product.UnitPrice:N2}. Actualice el carrito."));
+                continue;
+            }
+
+            // Stock: no se vende más de lo que hay en Odoo (suma las líneas repetidas del mismo producto).
+            requested[product.Id] = requested.GetValueOrDefault(product.Id) + line.Quantity;
+            if (product.SellableStock is decimal stock && requested[product.Id] > stock)
+            {
+                errors.Add(new($"Lines[{i}].Quantity", stock <= 0
+                    ? $"\"{product.Name}\" no tiene stock disponible."
+                    : $"Stock insuficiente de \"{product.Name}\": hay {stock:N0} unidad(es) y se piden {requested[product.Id]}."));
                 continue;
             }
 
@@ -168,25 +178,8 @@ internal class RegisterSaleInteractor(
         return sale;
     }
 
-    async Task<ErpCustomer> ResolveCustomer(SaleCustomerDto? data, CancellationToken ct)
-    {
-        if (data is null || string.IsNullOrWhiteSpace(data.Identification))
-            return await gateway.GetFinalConsumer(ct);
-
-        var identification = RegisterSaleValidator.ParseIdentification(data)!;
-        if (identification.Number == CustomerIdentification.FinalConsumerNumber)
-            return await gateway.GetFinalConsumer(ct);
-
-        var found = await gateway.FindCustomer(identification.Number, ct);
-        if (found is not null) return found;
-
-        string name = (data.Name ?? "").Trim();
-        if (name.Length < 3)
-            throw new ValidationException("Customer.Name",
-                "El cliente no está registrado: ingrese su nombre completo (al menos 3 caracteres).");
-
-        return await gateway.CreateCustomer(new NewCustomer(identification, name, data.Email?.Trim()), ct);
-    }
+    Task<ErpCustomer> ResolveCustomer(SaleCustomerDto? data, CancellationToken ct) =>
+        CustomerResolution.Resolve(gateway, data, ct);
 
     async Task<ErpSaleRecord?> FindExisting(string key, CancellationToken ct)
     {

@@ -1,14 +1,8 @@
-namespace PosOdoo.Application.UseCases.GetActiveSession;
+﻿namespace PosOdoo.Application.UseCases.GetActiveSession;
 
-internal class GetActiveSessionInteractor(IPosErpGateway gateway, IGetActiveSessionOutputPort outputPort)
+internal class GetActiveSessionInteractor(ActiveSessionFinder finder, IGetActiveSessionOutputPort outputPort)
     : IGetActiveSessionInputPort
 {
-    public async Task Handle(CancellationToken ct = default)
-    {
-        var session = await gateway.GetActiveSession(ct);
-        if (session is null || !session.IsOpened)
-            throw new PosSessionUnavailableException(
-                "No hay una sesión de punto de venta abierta en Odoo. Abra la caja antes de vender.");
-        await outputPort.Handle(session);
-    }
+    public async Task Handle(CancellationToken ct = default) =>
+        await outputPort.Handle(await finder.Find("Pida al administrador que abra la caja para poder vender.", ct));
 }

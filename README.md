@@ -1,4 +1,4 @@
-# POS integrado con Odoo 20 Community
+﻿# POS integrado con Odoo 20 Community
 
 Proyecto integrador de **Patrones de Software** — Universidad Técnica de Ambato (FISEI).
 Autora: Sheyla Pacha.
@@ -58,7 +58,7 @@ con respuesta **< 1 s** · **bloqueo de usuarios desde Odoo** · **publicado en 
 | Método | Ruta | Uso | Rol |
 |---|---|---|---|
 | POST | `/api/auth/login` | Login con cuenta de Odoo; devuelve JWT con el rol | — |
-| GET | `/api/products?search=` | Catálogo vendible en el POS (RF-01, RF-02) | Ambos |
+| GET | `/api/products?name=&code=&barcode=&categoryId=` | Catálogo vendible en el POS con un filtro por campo (nombre sin tildes, código, código de barras) y stock de Odoo (RF-01, RF-02) | Ambos |
 | GET | `/api/pos/sessions/active` | Caja abierta y métodos de pago (RF-10) | Ambos |
 | GET | `/api/discounts` | Descuentos habilitados (RF-06) | Ambos |
 | GET | `/api/customers/{identificacion}` | Buscar cliente por cédula, RUC o pasaporte | Ambos |
@@ -107,6 +107,12 @@ En `http://localhost:8069`:
    | Cajeros (p. ej. `Carlos Cajero`) | **Usuario** | Vende y ve solo sus ventas |
 
    Un usuario sin rol de Punto de venta, o desactivado, **no puede entrar** al POS.
+
+   **Cajas registradoras.** Cada cajero vende en la caja que tiene asignada; clientes y productos son compartidos y el administrador ve las órdenes de todas las cajas.
+   Se crean con `.\scripts\instalar-cajas.ps1`: Carlos → **Caja 1**, María Sánchez (`maria@posodoo.local` / `maria12345`) → **Caja 2**, Ana → **Caja 3**.
+   Para reasignar: Odoo → Punto de venta → Configuración → Cajas → abrir la caja → campo **Cajeros asignados**. Al quitarle la caja a un usuario, su siguiente venta se rechaza ("No tiene una caja asignada") y al volver a entrar no tiene caja.
+
+   **Panel de administración (solo rol Administrador).** En el POS, menú **Administración**: crear usuarios, cambiar su rol, bloquear/activar y asignarlos a una caja; crear cajas nuevas (con su efectivo y la sesión abierta) y ver las ventas de cada una; buscar productos (lista inicial de 50, también por código de barras), crear, editar y eliminar productos (IVA 15 %), ajustar su stock, editar usuarios (nombre y contraseña) y eliminar cajas sin cajeros. «Eliminar» archiva en Odoo: las ventas ya hechas se conservan. Hace lo mismo que Odoo, pero desde el POS. Para que funcione, `instalar-cajas.ps1` da a la clave de integración los permisos de Odoo necesarios (Derechos de acceso, Productos/Crear, Inventario/Administrador, Facturación/Administrador para crear el diario de efectivo de cada caja). Un cambio de rol exige que la persona vuelva a iniciar sesión; un bloqueo se aplica en unos 15 segundos.
 7. Entrar como **Integración POS** → Mi perfil → Seguridad de la cuenta → **Nueva clave API** (1 mes). Guardarla en `Escritorio\odoo-api-key.txt` (fuera del repositorio).
 8. Punto de venta → **Abrir caja registradora**.
 
@@ -140,7 +146,6 @@ Configuración no secreta en `backend/src/PosOdoo.WebApi/appsettings.json`:
 |---|---|
 | `Odoo:BaseUrl` | `http://127.0.0.1:8069` (IPv4: en Windows `localhost` resuelve primero a `::1` y Docker solo publica en IPv4) |
 | `Odoo:Database` | `pos_odoo` |
-| `Odoo:PosConfigId` | `1` |
 | `Odoo:TimeoutSeconds` | `15` |
 | `Discounts:EnabledCodes` | `["TOTAL10", "VOLUMEN5"]` |
 
@@ -276,3 +281,58 @@ se enciende (`pg_prewarm`), así que la primera consulta después de abrir Docke
 El PDF lo arma la API .NET (`PosOdoo.Infrastructure/Pdf`) con los datos que Odoo tiene registrados, sin librerías externas.
 El nombre de la empresa y el título se cambian en `appsettings.json` → `Documents` (`CompanyName`, `Title`). No es la factura
 electrónica del SRI (fuera del alcance, sección 12 del enunciado); por eso el título por defecto es *Comprobante de venta*.
+
+### Buscadores por campo e inventario (stock)
+
+- **Vender:** un buscador por campo (nombre, código y código de barras) que se combinan; busca mientras se escribe, el nombre ignora tildes
+  (`boli` encuentra «Bolígrafo») y solo acepta los caracteres de su campo. Muestra 50 resultados como máximo (el cajero busca, no recorre un millón).
+- **Mis ventas:** N.º de orden e identificación solo admiten números; el cliente solo letras y espacios (sin números ni caracteres especiales).
+  Las mismas reglas se validan en la API.
+- **Stock:** el inventario vive en Odoo (módulo `pos_stock`). El POS muestra «Stock: N» o «Agotado», no deja agregar más unidades de las que hay
+  y la API rechaza (400) cualquier venta que pida más. Si el stock cambia en Odoo, la pantalla lo refleja sola en ~2 s
+  (`GET /api/products/stock?ids=`): solo cambia el número, sin spinner, sin recargar la lista y sin tocar las cantidades del carrito;
+  si el stock baja de lo que hay en el carrito, aparece el aviso y la venta no se puede guardar. Las instalaciones nuevas ya lo traen; en una base existente:
+  `powershell -ExecutionPolicy Bypass -File .\scripts\instalar-inventario.ps1` (con 1 millón de productos tarda ~7 minutos, una sola vez).
+
+## Mi perfil
+
+Cajeros y administradores tienen la pantalla **Mi perfil** (clic en su nombre en la barra superior) para cambiar su nombre,
+su correo de acceso y su contraseña. Siempre se pide la contraseña actual; al guardar se cierra la sesión para entrar con los datos nuevos.
+El administrador solo puede cambiar la contraseña de **cajeros** desde Administración → Usuarios; la de otro administrador no.
+
+## Actualización automática
+
+El historial de ventas y el panel de administración (usuarios, cajas y productos) consultan la API cada 8 segundos y al volver a la pestaña.
+Es silencioso: sin spinner y solo se repinta si algo cambió, así que lo que se modifique en Odoo aparece sin pulsar F5.
+
+## Ventas pendientes (guardar sin cobrar)
+
+En **Vender**, el botón **Guardar sin cobrar** deja la venta como orden en **borrador** en Odoo (estado *Pendiente*): no mueve stock ni caja.
+Desde su detalle se puede **Cobrar** (elige método de pago y efectivo) o **Cancelar venta**. Odoo solo permite cancelar órdenes en borrador;
+una orden ya pagada no se puede cancelar. El cajero gestiona las suyas y el administrador todas. Filtro **Pendientes** en el historial.
+API: `POST /api/sales/pending`, `POST /api/sales/pending/{id}/pay`, `POST /api/sales/pending/{id}/cancel`.
+
+## Estados de una venta: qué puede hacer el administrador
+Las transiciones respetan las reglas de Odoo; el POS nunca fuerza un estado.
+
+| Estado | Cómo se llega | Qué se puede hacer desde el POS |
+|---|---|---|
+| Pendiente (borrador) | «Guardar sin cobrar» | Cobrar, o Cancelar (cajero dueño o administrador) |
+| Pagada | Cobro | **Generar factura** (solo administrador, con cliente) |
+| Contabilizada | **Cerrar caja** (Administración → Cajas) | Generar factura (solo administrador) |
+| Facturada | Generar factura | Ver la factura y cambiar su estado según Odoo (ver abajo) |
+| Cancelada | Cancelar una venta pendiente | Solo consulta |
+
+Una venta ya cobrada no se puede cancelar (Odoo lo prohíbe): se corrige con una devolución. Cerrar una caja exige que no tenga ventas pendientes; abrirla de nuevo permite vender otra vez.
+
+### Estado de la factura (igual que en Odoo)
+En el detalle de una venta Facturada el administrador ve la factura y solo las acciones que Odoo permite:
+
+| Factura | Acciones |
+|---|---|
+| Borrador | Publicar, Cancelar factura |
+| Publicada sin pagar | Restablecer a borrador (solo si la caja de la venta ya está cerrada) |
+| Cancelada | Restablecer a borrador |
+| Publicada y pagada | Ninguna (Odoo no la deja tocar; se corrige con una devolución) |
+
+Las facturas que genera el POS nacen Publicadas y Pagadas, por eso normalmente quedan bloqueadas.

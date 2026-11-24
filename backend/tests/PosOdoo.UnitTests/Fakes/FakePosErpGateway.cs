@@ -1,4 +1,4 @@
-using PosOdoo.Application.Gateways;
+﻿using PosOdoo.Application.Gateways;
 using PosOdoo.Domain.Customers;
 using PosOdoo.Domain.Products;
 
@@ -37,17 +37,30 @@ public class FakePosErpGateway : IPosErpGateway
     {
         LastProductQuery = query;
         return Task.FromResult<IReadOnlyList<CatalogProduct>>(Products
-            .Where(p => p.AvailableInPos && (query.Text is null || p.Name.Contains(query.Text, StringComparison.OrdinalIgnoreCase)))
+            .Where(p => p.AvailableInPos && (query.Name is null || p.Name.Contains(query.Name, StringComparison.OrdinalIgnoreCase))
+                && (query.Code is null || (p.Code ?? "").Contains(query.Code, StringComparison.OrdinalIgnoreCase))
+                && (query.Barcode is null || (p.Barcode ?? "").StartsWith(query.Barcode, StringComparison.OrdinalIgnoreCase)))
             .Take(limit).ToList());
     }
 
     public Task<IReadOnlyList<PosCategoryInfo>> GetPosCategories(CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<PosCategoryInfo>>(Categories);
 
+    public Task<IReadOnlyList<ProductStock>> GetProductStock(IEnumerable<int> ids, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<ProductStock>>(Products.Where(p => ids.Contains(p.Id))
+            .Select(p => new ProductStock(p.Id, p.TracksStock, p.QuantityAvailable ?? 0m)).ToList());
+
     public Task<IReadOnlyList<CatalogProduct>> GetProductsByIds(IEnumerable<int> ids, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<CatalogProduct>>(Products.Where(p => ids.Contains(p.Id)).ToList());
 
-    public Task<PosSessionInfo?> GetActiveSession(CancellationToken ct = default) => Task.FromResult(Session);
+    /// <summary>Caja asignada a cada usuario (por defecto todos tienen la "Caja 1"). null = sin caja asignada.</summary>
+    public Dictionary<int, CashRegisterInfo?> Registers { get; } = [];
+    public CashRegisterInfo? DefaultRegister { get; set; } = new(1, "Caja 1");
+
+    public Task<CashRegisterInfo?> GetCashRegister(int userId, CancellationToken ct = default) =>
+        Task.FromResult(Registers.TryGetValue(userId, out var register) ? register : DefaultRegister);
+
+    public Task<PosSessionInfo?> GetActiveSession(int configId, CancellationToken ct = default) => Task.FromResult(Session);
 
     public Task<ErpSaleRecord?> FindSaleByKey(string key, CancellationToken ct = default) =>
         Task.FromResult(Saved.GetValueOrDefault(key));
@@ -71,6 +84,53 @@ public class FakePosErpGateway : IPosErpGateway
         // Igual que Odoo: un uuid repetido no crea otra orden.
         if (!Saved.ContainsKey(sale.IdempotencyKey)) Saved[sale.IdempotencyKey] = record;
         return Task.FromResult(Saved[sale.IdempotencyKey]);
+    }
+
+    public Task<ErpSaleRecord> SavePendingSale(PendingSaleRegistration registration, CancellationToken ct = default)
+    {
+        var sale = registration.Sale;
+        var customer = Customers.First(c => c.PartnerId == sale.CustomerPartnerId);
+        var record = new ErpSaleRecord(Saved.Count + 1, $"My Company - {Saved.Count + 1:000000}", "260-1-000001",
+            registration.Uuid, "draft", DateTime.UtcNow, sale.Tax, sale.Total, 0m, 0m,
+            Session?.Name, sale.CashierUserId!.Value, $"Usuario {sale.CashierUserId}", customer.PartnerId, customer.Name);
+        Saved[registration.Uuid] = record;
+        return Task.FromResult(record);
+    }
+
+    public PendingSalePayment? LastPendingPayment { get; private set; }
+
+    public Task<ErpSaleRecord> PayPendingSale(PendingSalePayment payment, CancellationToken ct = default)
+    {
+        LastPendingPayment = payment;
+        var current = Saved[payment.Uuid];
+        return Task.FromResult(Saved[payment.Uuid] = current with { State = "paid", AmountPaid = payment.AmountReceived - payment.Change, AmountReturn = payment.Change });
+    }
+
+    public List<int> Invoiced { get; } = [];
+    public Dictionary<int, ErpInvoice> Invoices { get; } = [];
+    public Task<ErpInvoice?> GetInvoice(int orderId, CancellationToken ct = default) =>
+        Task.FromResult(Invoices.GetValueOrDefault(orderId));
+    public Task<ErpInvoice> ChangeInvoiceState(int invoiceId, string action, CancellationToken ct = default)
+    {
+        var pair = Invoices.First(i => i.Value.Id == invoiceId); int orderId = pair.Key; var current = pair.Value;
+        var next = current with { State = action switch { "post" => "posted", "draft" => "draft", _ => "cancel" } };
+        Invoices[orderId] = next;
+        return Task.FromResult(next);
+    }
+    public Task<string?> InvoiceSale(int orderId, CancellationToken ct = default)
+    {
+        var current = Saved.Values.First(s => s.Id == orderId);
+        Invoiced.Add(orderId);
+        Invoices[orderId] = new ErpInvoice(100 + orderId, "POSS/2026/00001", "posted", "paid");
+        Saved[current.Uuid] = current with { State = "invoiced" };
+        return Task.FromResult<string?>("POSS/2026/00001");
+    }
+
+    public Task<string> CancelPendingSale(int orderId, CancellationToken ct = default)
+    {
+        var current = Saved.Values.First(s => s.Id == orderId);
+        Saved[current.Uuid] = current with { State = "cancel" };
+        return Task.FromResult("cancel");
     }
 
     public Task<SalesPage> SearchSales(int offset, int limit, SalesQuery query, CancellationToken ct = default)

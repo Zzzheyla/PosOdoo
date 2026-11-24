@@ -1,4 +1,5 @@
-import { roundMoney } from './money'
+﻿import { roundMoney } from './money'
+import { sellableStock, withStock } from './stock'
 
 export class CartRuleError extends Error {
   constructor(message) {
@@ -35,6 +36,12 @@ export class Cart {
   /** RF-03: agrega un producto; si ya existe, suma la cantidad. */
   add(product, quantity = 1) {
     assertQuantity(quantity)
+    const stock = sellableStock(product)
+    const inCart = this.lines.find((l) => l.product.id === product.id)?.quantity ?? 0
+    if (stock !== null && inCart + quantity > stock)
+      throw new CartRuleError(stock <= 0
+        ? `"${product.name}" está agotado.`
+        : `No hay más stock de "${product.name}": solo hay ${stock} unidad${stock === 1 ? '' : 'es'} disponible${stock === 1 ? '' : 's'}.`)
     const exists = this.lines.some((l) => l.product.id === product.id)
     const lines = exists
       ? this.lines.map((l) => (l.product.id === product.id ? { ...l, quantity: l.quantity + quantity } : l))
@@ -46,6 +53,18 @@ export class Cart {
   setQuantity(productId, quantity) {
     assertQuantity(quantity)
     return new Cart(this.lines.map((l) => (l.product.id === productId ? { ...l, quantity } : l)))
+  }
+
+  /**
+   * Actualiza el stock de los productos del carrito con lo que informó Odoo, SIN tocar las cantidades.
+   * Devuelve este mismo carrito si no hubo cambios (para no repintar la pantalla).
+   */
+  withStock(stockById) {
+    const lines = this.lines.map((l) => {
+      const product = withStock(l.product, stockById.get(l.product.id))
+      return product === l.product ? l : { ...l, product }
+    })
+    return lines.every((l, i) => l === this.lines[i]) ? this : new Cart(lines)
   }
 
   /** RF-04: quita un producto del carrito. */

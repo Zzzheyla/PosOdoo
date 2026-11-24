@@ -1,3 +1,4 @@
+using System.Threading;
 using Microsoft.Extensions.Options;
 using PosOdoo.Application.Documents;
 using PosOdoo.Application.Gateways;
@@ -20,7 +21,8 @@ public static class InfrastructureDependencyContainer
         {
             var options = sp.GetRequiredService<IOptions<OdooOptions>>().Value;
             http.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
-            http.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+            // El tiempo límite se aplica por llamada (OdooJson2Client.Call), para que cerrar una caja pueda tardar más.
+            http.Timeout = Timeout.InfiniteTimeSpan;
         });
 
         // Cliente aparte para el login: sin cookies, para no reutilizar sesiones de Odoo entre usuarios.
@@ -32,6 +34,8 @@ public static class InfrastructureDependencyContainer
         }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { UseCookies = false });
 
         services.AddScoped<IPosErpGateway, OdooPosGateway>();
+        services.AddScoped<PosOdoo.Application.Admin.IAdminGateway, OdooAdminGateway>();
+        services.AddScoped<PosOdoo.Application.Admin.IProductAdminGateway, OdooProductAdminGateway>();
         services.AddSingleton<ISalePdfGenerator, SalePdfGenerator>();
         services.AddSingleton<IIdempotencyStore, InMemoryIdempotencyStore>();
         return services;

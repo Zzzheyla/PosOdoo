@@ -29,7 +29,7 @@ internal class SalePdfGenerator(IOptions<DocumentOptions> options) : ISalePdfGen
 
     static readonly Dictionary<string, string> States = new()
     {
-        ["draft"] = "Borrador", ["paid"] = "Pagada", ["done"] = "Contabilizada",
+        ["draft"] = "Pendiente", ["paid"] = "Pagada", ["done"] = "Contabilizada",
         ["invoiced"] = "Facturada", ["cancel"] = "Cancelada"
     };
 

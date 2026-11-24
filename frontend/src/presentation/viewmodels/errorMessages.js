@@ -14,7 +14,7 @@ export function describeError(error) {
   }
 
   const titles = {
-    [ErrorKind.Validation]: 'No se pudo completar la venta',
+    [ErrorKind.Validation]: 'Revise los datos ingresados',
     [ErrorKind.Unauthorized]: 'No autenticado',
     [ErrorKind.Forbidden]: 'Acceso denegado',
     [ErrorKind.NotFound]: 'No encontrado',

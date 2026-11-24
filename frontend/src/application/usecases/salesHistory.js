@@ -1,6 +1,6 @@
 import { Limits } from '../../validation/textRules'
 
-export const SALE_STATES = ['paid', 'done', 'invoiced', 'cancel']
+export const SALE_STATES = ['draft', 'paid', 'done', 'invoiced', 'cancel']
 export const PERIODS = ['today', '7d', '30d', 'all']
 
 /**
@@ -17,17 +17,18 @@ export function periodStart(period, now = new Date()) {
 const clip = (value, max) => (value ?? '').trim().slice(0, max) || null
 
 /** RF-13, RF-14 @param {{ salesGateway: import('../ports/ports').SalesGateway, usersGateway: object, now?: () => Date }} deps */
-export function createSalesHistory({ salesGateway, usersGateway, now = () => new Date() }) {
+export function createSalesHistory({ salesGateway, usersGateway, adminGateway, now = () => new Date() }) {
   return {
     /**
      * Historial con filtros segmentados (uno por columna). El cajero recibe solo sus ventas (lo impone la API);
      * el administrador puede filtrar por cajero.
      */
-    list: ({ page = 1, pageSize = 10, cashierId = null, state = null, period = 'all', number = '', customer = '', identification = '' } = {}) =>
+    list: ({ page = 1, pageSize = 10, cashierId = null, registerId = null, state = null, period = 'all', number = '', customer = '', identification = '' } = {}) =>
       salesGateway.search({
         page,
         pageSize,
         cashierId: cashierId || null,
+        registerId: registerId || null,
         state: SALE_STATES.includes(state) ? state : null,
         from: periodStart(period, now()),
         number: clip(number, Limits.orderNumberMax),
@@ -37,5 +38,7 @@ export function createSalesHistory({ salesGateway, usersGateway, now = () => new
     detail: (id) => salesGateway.getDetail(id),
     pdf: (id) => salesGateway.pdf(id),
     cashiers: () => usersGateway.cashiers(),
+    /** Cajas para el filtro (solo administrador). */
+    registers: () => adminGateway.cajas(),
   }
 }

@@ -29,9 +29,16 @@ export function AuthProvider({ children }) {
     setUser(null)
   }, [auth])
 
+  /** Cierra la sesión y deja un aviso en la pantalla de acceso (por ejemplo, tras cambiar el correo o la contraseña). */
+  const logoutWithNotice = useCallback((message) => {
+    auth.logout()
+    setUser(null)
+    setNotice(message)
+  }, [auth])
+
   const value = useMemo(
-    () => ({ user, isManager: user?.role === Roles.Manager, login, logout, notice }),
-    [user, login, logout, notice],
+    () => ({ user, isManager: user?.role === Roles.Manager, login, logout, logoutWithNotice, notice }),
+    [user, login, logout, logoutWithNotice, notice],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

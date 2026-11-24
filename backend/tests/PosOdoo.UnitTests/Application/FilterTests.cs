@@ -1,4 +1,4 @@
-using PosOdoo.Application.Dtos;
+﻿using PosOdoo.Application.Dtos;
 using PosOdoo.Application.Exceptions;
 using PosOdoo.Application.Gateways;
 using PosOdoo.Application.UseCases.GetProductCategories;
@@ -44,21 +44,36 @@ public class FilterTests
     }
 
     [Fact]
-    public async Task Catalogo_envia_texto_y_categoria_al_gateway()
+    public async Task Catalogo_envia_cada_campo_por_separado_al_gateway()
     {
         var gateway = new FakePosErpGateway();
-        await new SearchProductsInteractor(gateway, new ProductsOutput()).Handle("  cuad ", categoryId: 2);
+        await new SearchProductsInteractor(gateway, new ProductsOutput()).Handle("  cuad ", " PROD-00 ", "779", categoryId: 2);
 
-        Assert.Equal(new ProductQuery("cuad", 2), gateway.LastProductQuery);
+        Assert.Equal(new ProductQuery("cuad", "PROD-00", "779", 2), gateway.LastProductQuery);
     }
 
     [Fact]
-    public async Task Catalogo_rechaza_categoria_invalida_y_texto_largo()
+    public async Task Catalogo_sin_filtros_envia_todo_en_null()
+    {
+        var gateway = new FakePosErpGateway();
+        await new SearchProductsInteractor(gateway, new ProductsOutput()).Handle(null, "  ", null);
+
+        Assert.Equal(new ProductQuery(null, null, null, null), gateway.LastProductQuery);
+    }
+
+    [Fact]
+    public async Task Catalogo_rechaza_categoria_invalida_largos_y_caracteres_no_permitidos()
     {
         var interactor = new SearchProductsInteractor(new FakePosErpGateway(), new ProductsOutput());
 
-        await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(null, categoryId: 0));
-        await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(new string('a', 61)));
+        await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(null, null, null, categoryId: 0));
+        await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(new string('a', 61), null, null));
+        await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(null, new string('A', 11), null));
+        await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(null, null, new string('1', 21)));
+        await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle("<script>", null, null));
+        await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle("Cuaderno 25", null, null)); // el nombre no admite números
+        await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(null, "PROD 01", null));
+        await Assert.ThrowsAsync<ValidationException>(() => interactor.Handle(null, null, "77A9"));
     }
 
     [Fact]
@@ -78,9 +93,9 @@ public class FilterTests
 
         await new SearchSalesInteractor(gateway, FakeCurrentUser.Manager(), new SalesOutput())
             .Handle(new SalesSearchDto(1, 10, CashierId: 7, State: "PAID", From: from,
-                Number: " CM/001 ", Customer: "María López", Identification: "1710034065"));
+                Number: " 001 ", Customer: "María López", Identification: "1710034065"));
 
-        Assert.Equal(new SalesQuery(7, "paid", from, "CM/001", "María López", "1710034065"), gateway.LastSalesQuery);
+        Assert.Equal(new SalesQuery(7, "paid", from, "001", "María López", "1710034065"), gateway.LastSalesQuery);
     }
 
     [Fact]
@@ -103,6 +118,21 @@ public class FilterTests
 
         Assert.Equal(["number", "customer", "identification"], error.Errors.Select(e => e.PropertyName));
         Assert.All(error.Errors, e => Assert.Contains("solo admite", e.Message));
+    }
+
+    [Theory]
+    [InlineData("CM/001", null, null, "number")]       // el N.º de orden solo admite números
+    [InlineData(null, "Cliente 12", null, "customer")] // el cliente solo admite letras (sin números)
+    [InlineData(null, "Ana-López", null, "customer")]  // ni caracteres especiales
+    [InlineData(null, null, "17-100", "identification")] // la identificación admite letras y números (no símbolos)
+    public async Task Historial_numero_solo_numeros_cliente_solo_letras_e_identificacion_sin_simbolos(string? number, string? customer, string? identification, string campo)
+    {
+        var interactor = new SearchSalesInteractor(new FakePosErpGateway(), FakeCurrentUser.Manager(), new SalesOutput());
+
+        var error = await Assert.ThrowsAsync<ValidationException>(() =>
+            interactor.Handle(new SalesSearchDto(Number: number, Customer: customer, Identification: identification)));
+
+        Assert.Equal([campo], error.Errors.Select(e => e.PropertyName));
     }
 
     [Fact]

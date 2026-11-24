@@ -35,17 +35,17 @@ public static class SalesController
         .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         group.MapGet("", async (int? page, int? pageSize, int? cashierId, string? state, DateTime? from,
-            string? number, string? customer, string? identification,
+            string? number, string? customer, string? identification, int? registerId,
             ISearchSalesInputPort inputPort, ISearchSalesOutputPort presenter, CancellationToken ct) =>
         {
             await inputPort.Handle(new SalesSearchDto(page ?? 1, pageSize ?? 20, cashierId, state, from,
-                number, customer, identification), ct);
+                number, customer, identification, registerId), ct);
             return Results.Ok(presenter.Result);
         })
         .WithSummary("Historial de ventas con filtros (RF-13)")
         .WithDescription("Filtros segmentados, opcionales y combinables: number (N.º de orden), customer (nombre del cliente), " +
                          "identification (cédula, RUC o pasaporte), state (paid, done, invoiced, cancel), from (fecha ISO 8601) y cashierId. " +
-                         "El cajero solo recibe sus propias ventas; el administrador recibe todas y puede filtrar con cashierId.")
+                         "El cajero solo recibe sus propias ventas; el administrador recibe todas y puede filtrar con cashierId y registerId (caja).")
         .Produces<PagedResultDto<SaleSummaryDto>>()
         .ProducesProblem(StatusCodes.Status400BadRequest);
 

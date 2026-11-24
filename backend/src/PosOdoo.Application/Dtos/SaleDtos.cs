@@ -12,7 +12,8 @@ public record SaleSummaryDto(
     decimal Change,
     string? SessionName,
     string CashierName,
-    string CustomerName);
+    string CustomerName,
+    string? RegisterName = null);
 
 /// <param name="TotalIsCapped">true si hay más resultados que TotalCount (el conteo se detuvo en el máximo).</param>
 public record PagedResultDto<T>(IReadOnlyList<T> Items, int Page, int PageSize, int TotalCount, bool TotalIsCapped = false);
@@ -49,7 +50,8 @@ public record SalesSearchDto(
     DateTime? From = null,
     string? Number = null,
     string? Customer = null,
-    string? Identification = null);
+    string? Identification = null,
+    int? RegisterId = null);
 
 /// <summary>Archivo PDF de una venta.</summary>
 public record SalePdfDto(string FileName, byte[] Content);

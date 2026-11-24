@@ -1,4 +1,4 @@
-import { validateIdentification } from '../../domain/identification'
+﻿import { validateIdentification } from '../../domain/identification'
 import { CustomerMessages as C, SaleMessages as M } from '../../resources/messages'
 import { ModelValidator } from '../ModelValidator'
 import { Limits, hasRepeatedRun, isEmail, isMoney, isPersonOrCompanyName } from '../textRules'
@@ -17,6 +17,11 @@ saleLineValidator
   .integer(M.QuantityInteger)
   .greaterThan(0, M.QuantityGreaterThanZero)
   .lessThanOrEqual(Limits.quantityMax, M.QuantityMax)
+// Stock de Odoo: no se vende más de lo que hay (la API lo vuelve a comprobar al guardar).
+saleLineValidator
+  .ruleFor('quantity')
+  .when((m) => m.stock != null && /^\d+$/.test(String(m.quantity)) && Number(m.quantity) > 0)
+  .must((v, m) => Number(v) <= m.stock, (v, m) => (m.stock <= 0 ? M.StockOut : M.StockExceeded(m.stock)))
 saleLineValidator.ruleFor('unitPrice').greaterThanOrEqual(0, M.PriceNegative)
 
 const identified = (m) => m.customer?.mode === 'identified'

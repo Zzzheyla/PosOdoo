@@ -6,8 +6,9 @@
 #
 # Ejecutar en PowerShell COMO ADMINISTRADOR (para abrir el puerto 5080 en el firewall):
 #   powershell -ExecutionPolicy Bypass -File .\scripts\publicar.ps1
+#   powershell -ExecutionPolicy Bypass -File .\scripts\publicar.ps1 -OdooUrl http://<IP-de-la-PC-con-Odoo>:8069   # Odoo en otra PC
 #   powershell -ExecutionPolicy Bypass -File .\scripts\publicar.ps1 -Detener     # apaga la versión publicada
-param([switch]$Detener, [int]$Puerto = 5080)
+param([switch]$Detener, [int]$Puerto = 5080, [string]$OdooUrl = "")
 $ErrorActionPreference = "Continue"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $salida = Join-Path $root "publicado"
@@ -34,9 +35,16 @@ if ($isAdmin) {
 }
 
 Write-Host "`n== 2. Odoo" -ForegroundColor Cyan
-docker info *> $null; if ($LASTEXITCODE -ne 0) { Falla "Docker Desktop no está abierto" }
-docker compose -p odoo -f (Join-Path $root "odoo\docker-compose.yml") --env-file (Join-Path $root "odoo\.env") up -d 2>&1 | Out-Null
-Ok "Odoo y PostgreSQL en ejecución (solo accesibles desde esta computadora)"
+if ($OdooUrl) {
+  # Odoo corre en OTRA computadora de la red (la IP cambia según el lugar: se pasa al publicar).
+  $OdooUrl = $OdooUrl.TrimEnd("/")
+  try { $r = Invoke-WebRequest "$OdooUrl/web/login" -UseBasicParsing -TimeoutSec 10; Ok "Odoo remoto responde en $OdooUrl" }
+  catch { Falla "No se alcanza Odoo en $OdooUrl. Revise la IP, que Odoo esté encendido y el firewall (puerto 8069)." }
+} else {
+  docker info *> $null; if ($LASTEXITCODE -ne 0) { Falla "Docker Desktop no está abierto" }
+  docker compose -p odoo -f (Join-Path $root "odoo\docker-compose.yml") --env-file (Join-Path $root "odoo\.env") up -d 2>&1 | Out-Null
+  Ok "Odoo y PostgreSQL en ejecución (solo accesibles desde esta computadora)"
+}
 
 Write-Host "`n== 3. Compilar el frontend" -ForegroundColor Cyan
 Push-Location (Join-Path $root "frontend")
@@ -62,9 +70,10 @@ Write-Host "`n== 5. Iniciar la versión publicada" -ForegroundColor Cyan
 # Los secretos (API key de Odoo, clave del JWT) se leen de dotnet user-secrets de esta computadora.
 $env:ASPNETCORE_URLS = "http://0.0.0.0:$Puerto"
 $env:ASPNETCORE_ENVIRONMENT = "Production"
+if ($OdooUrl) { $env:Odoo__BaseUrl = $OdooUrl }
 Start-Process dotnet -ArgumentList "`"$(Join-Path $salida 'PosOdoo.WebApi.dll')`"" -WorkingDirectory $salida -WindowStyle Hidden `
   -RedirectStandardOutput (Join-Path $tmp "publicado.log") -RedirectStandardError (Join-Path $tmp "publicado.err.log")
-Remove-Item env:ASPNETCORE_URLS, env:ASPNETCORE_ENVIRONMENT -ErrorAction SilentlyContinue
+Remove-Item env:ASPNETCORE_URLS, env:ASPNETCORE_ENVIRONMENT, env:Odoo__BaseUrl -ErrorAction SilentlyContinue
 $fin = (Get-Date).AddSeconds(60); $arriba = $false
 while (-not $arriba -and (Get-Date) -lt $fin) {
   Start-Sleep -Seconds 2

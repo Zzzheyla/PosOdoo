@@ -18,9 +18,11 @@ public class OdooJson2Client(HttpClient http, IOptions<OdooOptions> options, ILo
 {
     static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = null };
 
-    public async Task<JsonElement> Call(string model, string method, object args, CancellationToken ct = default)
+    public async Task<JsonElement> Call(string model, string method, object args, CancellationToken ct = default, TimeSpan? timeout = null)
     {
         var settings = options.Value;
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeoutCts.CancelAfter(timeout ?? TimeSpan.FromSeconds(settings.TimeoutSeconds));
         using var request = new HttpRequestMessage(HttpMethod.Post, $"json/2/{model}/{method}")
         {
             Content = new StringContent(JsonSerializer.Serialize(args, JsonOptions), Encoding.UTF8, "application/json")
@@ -31,7 +33,7 @@ public class OdooJson2Client(HttpClient http, IOptions<OdooOptions> options, ILo
         HttpResponseMessage response;
         try
         {
-            response = await http.SendAsync(request, ct);
+            response = await http.SendAsync(request, timeoutCts.Token);
         }
         catch (TaskCanceledException ex) when (!ct.IsCancellationRequested)
         {

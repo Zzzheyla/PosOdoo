@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { formatMoney } from '../../../domain/money'
 import { PdfMessages, SaleMessages } from '../../../resources/messages'
 import { ORDER_STATE_LABELS } from '../../resources/stateLabels'
@@ -9,10 +10,13 @@ import SalePdfDialog from './SalePdfDialog'
 import ValidationSummary from './ValidationSummary'
 import { useState } from 'react'
 
+const pct = (n) => `${Number(Number(n).toFixed(2))} %`
+
 export default function CheckoutPanel({ vm }) {
-  const { setup, cart, paymentMethodId, setPaymentMethodId, discountCode, setDiscountCode, submit, confirmSale, newSale } = vm
+  const { setup, cart, paymentMethodId, setPaymentMethodId, discountCode, setDiscountCode, submit, confirmSale, newSale, saved, savePending } = vm
   const session = setup.session
   const submitting = submit.status === 'submitting'
+  const saving = saved.status === 'saving'
   const [pdfSale, setPdfSale] = useState(null)
   const v = vm.validation
 
@@ -31,7 +35,9 @@ export default function CheckoutPanel({ vm }) {
             <dt>Cliente</dt><dd>{r.customerName}</dd>
             <dt>Subtotal</dt><dd>{formatMoney(r.subtotal)}</dd>
             <dt>IVA</dt><dd>{formatMoney(r.tax)}</dd>
-            {r.discountCode && r.discountCode !== 'NINGUNO' && (<><dt>Descuento</dt><dd>{r.discountCode}</dd></>)}
+            {vm.quote?.discountAmount > 0 && (
+              <><dt>Descuento {r.discountCode}{vm.quote.uniformPercent ? ` (${pct(vm.quote.uniformPercent)})` : ''}</dt><dd className="text-success">−{formatMoney(vm.quote.discountAmount)}</dd></>
+            )}
             <dt className="fw-semibold">Total</dt><dd className="fw-bold">{formatMoney(r.total)}</dd>
             <dt>Recibido</dt><dd>{formatMoney(r.amountReceived)}</dd>
           </dl>
@@ -44,6 +50,35 @@ export default function CheckoutPanel({ vm }) {
             <i className="bi bi-plus-lg me-1" />Nueva venta
           </button>
           <SalePdfDialog sale={pdfSale} onClose={() => setPdfSale(null)} />
+        </div>
+      </section>
+    )
+  }
+
+  if (saved.status === 'success') {
+    const r = saved.result
+    return (
+      <section className="card shadow-sm border-warning" role="status">
+        <div className="card-body text-center">
+          <i className="bi bi-hourglass-split text-warning display-5" />
+          <h2 className="h5 mt-2">Venta guardada como pendiente</h2>
+          <p className="text-secondary small mb-2">
+            Aún no está cobrada: no mueve el stock ni la caja. Se cobra o se cancela desde su detalle.
+          </p>
+          <dl className="result-grid text-start mt-3">
+            <dt>Orden</dt><dd>{r.orderName}</dd>
+            <dt>Estado</dt><dd><span className="badge text-bg-warning">{ORDER_STATE_LABELS[r.state] ?? r.state}</span></dd>
+            {vm.quote?.discountAmount > 0 && (
+              <><dt>Descuento{vm.quote.uniformPercent ? ` (${pct(vm.quote.uniformPercent)})` : ''}</dt><dd className="text-success">−{formatMoney(vm.quote.discountAmount)}</dd></>
+            )}
+            <dt className="fw-semibold">Total</dt><dd className="fw-bold">{formatMoney(r.total)}</dd>
+          </dl>
+          <Link to={`/sales/${r.orderId}`} className="btn btn-outline-primary w-100 mt-3">
+            <i className="bi bi-box-arrow-up-right me-1" />Ver la venta pendiente
+          </Link>
+          <button type="button" className="btn btn-primary w-100 mt-2" onClick={newSale}>
+            <i className="bi bi-plus-lg me-1" />Nueva venta
+          </button>
         </div>
       </section>
     )
@@ -78,19 +113,29 @@ export default function CheckoutPanel({ vm }) {
         </div>
 
         {vm.paymentType === 'cash' && (
-          <CashSection total={cart.totals.total} cashReceived={vm.cashReceived} setCashReceived={vm.setCashReceived}
-            cash={vm.cash} hasDiscount={vm.hasDiscount} disabled={submitting || cart.isEmpty} errors={v.errorsFor('cashReceived')} />
+          <CashSection total={vm.totals.total} cashReceived={vm.cashReceived} setCashReceived={vm.setCashReceived}
+            cash={vm.cash} hasDiscount={vm.hasDiscount && !vm.quoteFresh} disabled={submitting || cart.isEmpty} errors={v.errorsFor('cashReceived')} />
         )}
 
         {v.submitted && <ValidationSummary title={SaleMessages.SummaryTitle} errors={v.errors} />}
         <ErrorAlert error={submit.error} onRetry={confirmSale} retryLabel="Reintentar la misma venta" />
+        <ErrorAlert error={saved.error} />
 
         <button type="button" className="btn btn-success btn-lg w-100" onClick={confirmSale} disabled={submitting || cart.isEmpty}
           aria-describedby={v.submitted && !v.isValid ? 'sale-blocked' : undefined}>
           {submitting ? (
             <><span className="spinner-border spinner-border-sm me-2" />Registrando en Odoo…</>
           ) : (
-            <><i className="bi bi-check2-circle me-2" />Cobrar {formatMoney(cart.totals.total)}</>
+            <><i className="bi bi-check2-circle me-2" />Cobrar {formatMoney(vm.totals.total)}</>
+          )}
+        </button>
+        <button type="button" className="btn btn-outline-secondary w-100 mt-2" onClick={savePending}
+          disabled={saving || submitting || cart.isEmpty}
+          title="Guarda la venta sin cobrarla; después se cobra o se cancela">
+          {saving ? (
+            <><span className="spinner-border spinner-border-sm me-2" />Guardando…</>
+          ) : (
+            <><i className="bi bi-hourglass-split me-2" />Guardar sin cobrar</>
           )}
         </button>
         {!v.isValid && !cart.isEmpty && (

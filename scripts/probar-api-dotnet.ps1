@@ -54,7 +54,7 @@ if (-not $tc.accessToken -or -not $ta.accessToken) { Write-Host "No se pudo inic
 # Productos y métodos de pago reales de esta instancia de Odoo (los ids cambian de una computadora a otra)
 $h = @{ Authorization = "Bearer $($tc.accessToken)" }
 # Los productos del instalador (PROD-001, PROD-002): así no depende del orden del catálogo ni de la carga masiva.
-$prods = @((Invoke-RestMethod "$Api/api/products?search=PROD-00" -Headers $h) | Where-Object { $_.unitPrice -gt 0 } | Sort-Object code | Select-Object -First 2)
+$prods = @((Invoke-RestMethod "$Api/api/products?code=PROD-00" -Headers $h) | Where-Object { $_.unitPrice -gt 0 } | Sort-Object code | Select-Object -First 2)
 $sesion = Invoke-RestMethod "$Api/api/pos/sessions/active" -Headers $h
 $efectivo = ($sesion.paymentMethods | Where-Object { $_.type -eq "cash" } | Select-Object -First 1).id
 $tarjeta = ($sesion.paymentMethods | Where-Object { $_.type -ne "cash" } | Select-Object -First 1).id
@@ -66,7 +66,7 @@ Call "02-sin-token-401" GET "/api/products" | Out-Null
 # --- Catálogo y caja
 Call "03-sesion-activa" GET "/api/pos/sessions/active" -headers (AuthHeaders $tc) | Out-Null
 Call "04-productos" GET "/api/products" -headers (AuthHeaders $tc) | Out-Null
-Call "05-buscar-producto" GET "/api/products?search=boli" -headers (AuthHeaders $tc) | Out-Null
+Call "05-buscar-producto" GET "/api/products?name=boli" -headers (AuthHeaders $tc) | Out-Null
 Call "06-descuentos" GET "/api/discounts" -headers (AuthHeaders $tc) | Out-Null
 
 # --- Ventas del cajero: efectivo con cambio, Consumidor Final; reenvío idempotente
@@ -85,6 +85,11 @@ Call "12-cajero-venta-con-cedula-201" POST "/api/sales" @{ paymentMethodId = $ef
 Call "13-efectivo-insuficiente-400" POST "/api/sales" @{ paymentMethodId = $efectivo; cashReceived = 20; lines = $lines } (AuthHeaders $tc (NewKey)) | Out-Null
 Call "14-cedula-invalida-400" POST "/api/sales" @{ paymentMethodId = $efectivo; lines = $lines; customer = @{ identification = "1710034064"; name = "X" } } (AuthHeaders $tc (NewKey)) | Out-Null
 Call "15-descuento-no-autorizado-400" POST "/api/sales" @{ paymentMethodId = $efectivo; discountCode = "REGALO100"; lines = $lines } (AuthHeaders $tc (NewKey)) | Out-Null
+Call "04b-stock-en-vivo-200" GET "/api/products/stock?ids=$($prods[0].id),$($prods[1].id)" -headers (AuthHeaders $tc) | Out-Null
+Call "04c-stock-ids-invalidos-400" GET "/api/products/stock?ids=abc" -headers (AuthHeaders $tc) | Out-Null
+# Stock: pedir una unidad más de las que hay en Odoo se rechaza (solo si el producto controla inventario).
+$conStock = $prods | Where-Object { $_.tracksStock } | Select-Object -First 1
+if ($conStock) { Call "16b-stock-insuficiente-400" POST "/api/sales" @{ paymentMethodId = $efectivo; cashReceived = 99999; lines = @(@{ productId = $conStock.id; quantity = [int]$conStock.quantityAvailable + 1 }) } (AuthHeaders $tc (NewKey)) | Out-Null }
 Call "16-cantidad-cero-400" POST "/api/sales" @{ paymentMethodId = $efectivo; lines = @(@{ productId = $p1; quantity = 0 }) } (AuthHeaders $tc (NewKey)) | Out-Null
 
 # --- Roles

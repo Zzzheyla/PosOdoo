@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+﻿import { describe, expect, it, vi } from 'vitest'
 import { createSalesHistory, periodStart } from './salesHistory'
 import { createListCategories, createSearchProducts } from './searchProducts'
 
@@ -16,16 +16,16 @@ describe('Filtros segmentados del historial (sin React ni HTTP)', () => {
     const salesGateway = { search: vi.fn(async () => ({ items: [], totalCount: 0 })) }
     const history = createSalesHistory({ salesGateway, usersGateway: {}, now: () => now })
 
-    await history.list({ page: 2, pageSize: 10, cashierId: 7, state: 'cancel', period: 'today',
+    await history.list({ page: 2, pageSize: 10, cashierId: 7, registerId: 3, state: 'cancel', period: 'today',
       number: '  000123 ', customer: ' María ', identification: '1710034065' })
     expect(salesGateway.search).toHaveBeenCalledWith({
-      page: 2, pageSize: 10, cashierId: 7, state: 'cancel', from: new Date(2026, 10, 23).toISOString(),
+      page: 2, pageSize: 10, cashierId: 7, registerId: 3, state: 'cancel', from: new Date(2026, 10, 23).toISOString(),
       number: '000123', customer: 'María', identification: '1710034065',
     })
 
     await history.list({ state: 'inventado', period: 'all', number: '   ' })
     expect(salesGateway.search).toHaveBeenLastCalledWith({
-      page: 1, pageSize: 10, cashierId: null, state: null, from: null, number: null, customer: null, identification: null,
+      page: 1, pageSize: 10, cashierId: null, registerId: null, state: null, from: null, number: null, customer: null, identification: null,
     })
   })
 
@@ -41,18 +41,26 @@ describe('Filtros segmentados del historial (sin React ni HTTP)', () => {
 describe('Catálogo: búsqueda mientras se escribe y filtro por categoría', () => {
   it('envía el texto recortado y la categoría seleccionada', async () => {
     const productsGateway = { search: vi.fn(async () => []) }
-    await createSearchProducts({ productsGateway })('  cuad ', 2)
-    expect(productsGateway.search).toHaveBeenCalledWith('cuad', 2)
+    await createSearchProducts({ productsGateway })({ name: '  cuad ', code: ' PROD-00 ', barcode: '779' }, 2)
+    expect(productsGateway.search).toHaveBeenCalledWith({ name: 'cuad', code: 'PROD-00', barcode: '779' }, 2)
   })
 
   it('sin texto ni categoría pide el catálogo completo', async () => {
     const productsGateway = { search: vi.fn(async () => []) }
-    await createSearchProducts({ productsGateway })('   ')
-    expect(productsGateway.search).toHaveBeenCalledWith(undefined, undefined)
+    await createSearchProducts({ productsGateway })({ name: '   ', code: '', barcode: undefined })
+    expect(productsGateway.search).toHaveBeenCalledWith({ name: undefined, code: undefined, barcode: undefined }, undefined)
   })
 
   it('las categorías vienen de Odoo a través de la API', async () => {
     const productsGateway = { categories: vi.fn(async () => [{ id: 1, name: 'Cuadernos' }]) }
     expect(await createListCategories({ productsGateway })()).toEqual([{ id: 1, name: 'Cuadernos' }])
+  })
+})
+
+describe('Cajas: nombre de la caja', () => {
+  it('acepta letras, números y espacios entre 3 y 30 caracteres', async () => {
+    const { cajaNameError } = await import('./administration')
+    expect(cajaNameError('Caja 4')).toBeNull()
+    for (const bad of ['', 'ab', 'Caja <4>', 'x'.repeat(31), 'Cajaaaaa']) expect(cajaNameError(bad)).not.toBeNull()
   })
 })
