@@ -78,4 +78,14 @@ for nombre, caja in cajas.items():
         s.set_opening_control(0, '')
     log('%s: sesión %s (%s)' % (nombre, s.name, s.state))
 env.cr.commit()
+# --- 6. Permisos del usuario de integración para el panel de administración del POS
+#        (crear usuarios y cambiar roles, crear productos, ajustar stock). Solo los usa la API key del backend.
+integ = Users.search([('login', '=', 'integracion.pos@posodoo.local')], limit=1)
+if integ:
+    for xmlid in ('base.group_erp_manager', 'product.group_product_manager', 'stock.group_stock_manager'):
+        grupo = env.ref(xmlid, raise_if_not_found=False)
+        if grupo:
+            integ.write({G: [(4, grupo.id)]})
+    log('permisos de administración concedidos a Integración POS')
+    env.cr.commit()
 print('CAJAS_LISTAS')
