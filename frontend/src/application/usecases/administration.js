@@ -1,3 +1,4 @@
+import { editUserValidator } from '../../validation/validators/editUserValidator'
 import { productValidator } from '../../validation/validators/productValidator'
 import { userValidator } from '../../validation/validators/userValidator'
 import { ErrorKind, OperationError } from '../OperationError'
@@ -40,6 +41,30 @@ export function createAdministration({ adminGateway }) {
       if (error) throw new OperationError({ kind: ErrorKind.Validation, message: error, fieldErrors: { name: [error] } })
       return adminGateway.createCaja(clean)
     },
+    async updateUser(id, form) {
+      const result = editUserValidator.validate(form)
+      if (!result.isValid) {
+        throw new OperationError({ kind: ErrorKind.Validation, message: result.errors[0].message,
+          fieldErrors: { form: result.errors.map((e) => e.message) } })
+      }
+      return adminGateway.updateUser(id, { name: form.name.trim(), password: form.password || null })
+    },
+    deleteCaja: (id) => adminGateway.deleteCaja(id),
+    async updateProduct(id, form) {
+      const result = productValidator.validate(form)
+      if (!result.isValid) {
+        throw new OperationError({ kind: ErrorKind.Validation, message: result.errors[0].message,
+          fieldErrors: { form: result.errors.map((e) => e.message) } })
+      }
+      return adminGateway.updateProduct(id, {
+        name: form.name.trim().replace(/\s+/g, ' '),
+        code: form.code.trim().toUpperCase(),
+        barcode: form.barcode.trim() || null,
+        price: Number(form.price),
+        categoryId: form.categoryId ? Number(form.categoryId) : null,
+      })
+    },
+    deleteProduct: (id) => adminGateway.deleteProduct(id),
     searchProducts: (text) => adminGateway.searchProducts(text),
     async createProduct(form) {
       const result = productValidator.validate(form)

@@ -29,6 +29,8 @@ export default function AdminProductsPanel() {
   const vm = useAdminProducts()
   const [creating, setCreating] = useState(false)
   const [pending, setPending] = useState(null)
+  const [editing, setEditing] = useState(null)
+  const [deleting, setDeleting] = useState(null)
 
   const ask = (product, quantity, done) => setPending({ product, quantity, done })
   const accept = async () => {
@@ -45,7 +47,7 @@ export default function AdminProductsPanel() {
           <div className="input-group input-group-sm">
             <span className="input-group-text"><i className="bi bi-search" /></span>
             <input id="adp-search" className="form-control" value={vm.text} maxLength={Limits.productNameMax} autoComplete="off"
-              placeholder="Escriba para filtrar por nombre o código" onChange={filtered('search', Limits.productNameMax, vm.setText)} />
+              placeholder="Nombre, código o código de barras" onChange={filtered('search', Limits.productNameMax, vm.setText)} />
             {vm.text && (
               <button type="button" className="btn btn-outline-secondary" aria-label="Borrar la búsqueda" onClick={() => vm.setText('')}>
                 <i className="bi bi-x-lg" />
@@ -74,19 +76,30 @@ export default function AdminProductsPanel() {
             <caption className="small text-secondary">
               {vm.items.length} producto{vm.items.length === 1 ? '' : 's'}{vm.items.length >= 50 ? ' (se muestran los primeros 50; escriba para acotar)' : ''}
             </caption>
-            <thead><tr><th>Código</th><th>Producto</th><th className="text-end">Precio sin IVA</th><th className="text-end">Stock</th><th>Ajustar stock</th></tr></thead>
+            <thead><tr><th>Código</th><th>Producto</th><th>Código de barras</th><th className="text-end">Precio sin IVA</th><th className="text-end">Stock</th><th>Ajustar stock</th><th className="text-end">Acciones</th></tr></thead>
             <tbody>
               {vm.items.map((p) => (
                 <tr key={p.id}>
                   <td className="text-nowrap">{p.code ?? '—'}</td>
-                  <td>{p.name}{p.barcode && <div className="small text-secondary">Barras: {p.barcode}</div>}</td>
+                  <td>{p.name}</td>
+                  <td className="text-nowrap small">{p.barcode ?? <span className="text-secondary">—</span>}</td>
                   <td className="text-end">{money.format(p.price)}</td>
                   <td className="text-end">{p.storable ? p.stock : <span className="text-secondary">No controlado</span>}</td>
                   <td><StockCell key={`${p.id}-${p.stock}`} product={p} busy={vm.busyId === p.id} onAsk={ask} /></td>
+                  <td className="text-end text-nowrap">
+                    <button type="button" className="btn btn-sm btn-outline-secondary me-1" disabled={vm.busyId === p.id}
+                      aria-label={`Editar ${p.name}`} title="Editar" onClick={() => setEditing(p)}>
+                      <i className="bi bi-pencil" />
+                    </button>
+                    <button type="button" className="btn btn-sm btn-outline-danger" disabled={vm.busyId === p.id}
+                      aria-label={`Eliminar ${p.name}`} title="Eliminar" onClick={() => setDeleting(p)}>
+                      <i className="bi bi-trash3" />
+                    </button>
+                  </td>
                 </tr>
               ))}
               {vm.items.length === 0 && (
-                <tr><td colSpan={5} className="text-center text-secondary py-4">Ningún producto coincide con «{vm.text.trim()}».</td></tr>
+                <tr><td colSpan={7} className="text-center text-secondary py-4">Ningún producto coincide con «{vm.text.trim()}».</td></tr>
               )}
             </tbody>
           </table>
@@ -94,6 +107,11 @@ export default function AdminProductsPanel() {
       )}
 
       <CreateProductDialog show={creating} categories={vm.categories} onCreate={vm.createProduct} onClose={() => setCreating(false)} />
+      <CreateProductDialog show={!!editing} product={editing} categories={vm.categories}
+        onCreate={(form) => vm.updateProduct(editing, form)} onClose={() => setEditing(null)} />
+      <ConfirmDialog show={!!deleting} title={M.ConfirmDeleteTitle} message={deleting && M.ConfirmDelete(deleting.name)}
+        confirmText="Eliminar" onConfirm={() => { const p = deleting; setDeleting(null); vm.deleteProduct(p) }}
+        onCancel={() => setDeleting(null)} />
       <ConfirmDialog show={!!pending} title={M.ConfirmStockTitle}
         message={pending && M.ConfirmStock(pending.product.name, pending.product.stock, pending.quantity)}
         confirmText="Guardar stock" confirmIcon="bi-check2" confirmVariant="primary"

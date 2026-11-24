@@ -19,3 +19,16 @@ describe('alta de usuario', () => {
   })
   it('exige elegir un rol', () => expect(errorsOf({ role: '' })).toContain('role'))
 })
+
+import { editUserValidator } from './validators/editUserValidator'
+
+describe('edición de usuario', () => {
+  const ok = (patch) => editUserValidator.validate({ name: 'Luis Mora', password: '', ...patch }).errors.map((e) => e.property)
+  it('la contraseña es opcional', () => expect(ok({})).toEqual([]))
+  it('valida el nombre y, si se escribe, la contraseña', () => {
+    expect(ok({ name: '' })).toContain('name')
+    expect(ok({ password: 'corta' })).toContain('password')
+    expect(ok({ password: 'con espacio 1' })).toContain('password')
+    expect(ok({ password: 'larga12345' })).toEqual([])
+  })
+})

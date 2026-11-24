@@ -56,8 +56,30 @@ export function useAdminProducts() {
     }
   }, [administration])
 
+  const updateProduct = useCallback(async (product, form) => {
+    await administration.updateProduct(product.id, form)
+    setActionError(null)
+    setNotice({ variant: 'success', text: M.Updated(form.name.trim()) })
+    await search(query)
+  }, [administration, search, query])
+
+  const deleteProduct = useCallback(async (product) => {
+    setBusyId(product.id)
+    setActionError(null)
+    try {
+      await administration.deleteProduct(product.id)
+      setNotice({ variant: 'success', text: M.Deleted(product.name) })
+      await search(query)
+    } catch (error) {
+      setActionError(error)
+      setNotice(null)
+    } finally {
+      setBusyId(null)
+    }
+  }, [administration, search, query])
+
   return {
     text, setText, ...state, categories, notice, actionError, busyId,
-    dismissNotice: () => setNotice(null), retry: () => search(query), createProduct, setStock,
+    dismissNotice: () => setNotice(null), retry: () => search(query), createProduct, updateProduct, deleteProduct, setStock,
   }
 }

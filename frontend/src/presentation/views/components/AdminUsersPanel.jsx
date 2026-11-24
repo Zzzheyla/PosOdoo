@@ -3,6 +3,7 @@ import { AdminMessages as M } from '../../../resources/messages'
 import { filtered } from '../../inputFilters'
 import ConfirmDialog from './ConfirmDialog'
 import CreateUserDialog from './CreateUserDialog'
+import EditUserDialog from './EditUserDialog'
 import ErrorAlert from './ErrorAlert'
 import SegmentedControl from './SegmentedControl'
 
@@ -25,6 +26,7 @@ export default function AdminUsersPanel({ vm, currentUserId }) {
   const [status, setStatus] = useState('all')
   const [role, setRole] = useState('all')
   const [creating, setCreating] = useState(false)
+  const [editing, setEditing] = useState(null)
   const [pending, setPending] = useState(null) // { title, message, confirmText, run }
 
   const rows = useMemo(() => {
@@ -131,6 +133,10 @@ export default function AdminUsersPanel({ vm, currentUserId }) {
                   </td>
                   <td className="text-end">
                     {busy && <span className="spinner-border spinner-border-sm me-2" role="status" aria-label="Guardando" />}
+                    <button type="button" className="btn btn-sm btn-outline-secondary me-1" disabled={busy}
+                      aria-label={`Editar a ${u.name}`} onClick={() => setEditing(u)}>
+                      <i className="bi bi-pencil me-1" />Editar
+                    </button>
                     {u.active ? (
                       <button type="button" className="btn btn-sm btn-outline-danger" disabled={busy || own}
                         title={own ? M.OwnAccount : undefined} onClick={() => askBlock(u)}>
@@ -154,6 +160,7 @@ export default function AdminUsersPanel({ vm, currentUserId }) {
       </div>
 
       <CreateUserDialog show={creating} cajas={vm.cajas} onCreate={vm.createUser} onClose={() => setCreating(false)} />
+      <EditUserDialog show={!!editing} user={editing} onSave={(form) => vm.updateUser(editing, form)} onClose={() => setEditing(null)} />
       <ConfirmDialog show={!!pending} title={pending?.title} message={pending?.message} confirmText={pending?.confirmText}
         confirmIcon="bi-check2" confirmVariant="primary" onConfirm={accept} onCancel={() => setPending(null)} />
     </>

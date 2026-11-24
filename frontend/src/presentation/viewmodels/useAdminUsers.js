@@ -41,6 +41,25 @@ export function useAdminUsers() {
     }
   }, [load])
 
+  const updateUser = useCallback(async (user, form) => {
+    await administration.updateUser(user.id, form)
+    setActionError(null)
+    await load()
+    setNotice({ variant: 'success', text: AdminMessages.Updated(form.name.trim()) })
+  }, [administration, load])
+
+  const deleteCaja = useCallback(async (caja) => {
+    setActionError(null)
+    try {
+      await administration.deleteCaja(caja.id)
+      await load()
+      setNotice({ variant: 'success', text: AdminMessages.CajaDeleted(caja.name) })
+    } catch (error) {
+      setActionError(error)
+      setNotice(null)
+    }
+  }, [administration, load])
+
   const createCaja = useCallback(async (name) => {
     await administration.createCaja(name)
     setActionError(null)
@@ -58,7 +77,7 @@ export function useAdminUsers() {
   return {
     ...state, busyId, notice, actionError, reload: load,
     dismissNotice: () => setNotice(null),
-    createUser, createCaja,
+    createUser, createCaja, updateUser, deleteCaja,
     setRole: (user, role, text) => run(user.id, () => administration.setRole(user.id, role), text),
     setActive: (user, active, text) => run(user.id, () => administration.setActive(user.id, active), text),
     assignCaja: (user, cajaId, text) => run(user.id, () => administration.assignCaja(user.id, cajaId), text),

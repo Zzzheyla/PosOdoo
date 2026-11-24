@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Limits } from '../../../validation/textRules'
 import { productValidator } from '../../../validation/validators/productValidator'
 import { filtered } from '../../inputFilters'
@@ -9,9 +9,15 @@ import Modal from './Modal'
 
 const empty = { name: '', code: '', barcode: '', price: '', categoryId: '', initialStock: '' }
 
-/** Alta de producto: se vende con IVA 15 % y puede nacer con stock. La ventana solo se cierra con sus botones. */
-export default function CreateProductDialog({ show, categories, onCreate, onClose }) {
-  const [form, setForm] = useState(empty)
+const formOf = (p) => (p ? { name: p.name, code: p.code ?? '', barcode: p.barcode ?? '', price: String(p.price), categoryId: p.categoryId ? String(p.categoryId) : '', initialStock: '' } : empty)
+
+/**
+ * Alta o edición de un producto (con `product` es edición; el stock se ajusta aparte en la lista).
+ * Se vende con IVA 15 % y puede nacer con stock. La ventana solo se cierra con sus botones.
+ */
+export default function CreateProductDialog({ show, product = null, categories, onCreate, onClose }) {
+  const editing = !!product
+  const [form, setForm] = useState(() => formOf(product))
   const [state, setState] = useState({ busy: false, error: null })
   const validation = useModelValidation(productValidator, form)
 
@@ -19,6 +25,8 @@ export default function CreateProductDialog({ show, categories, onCreate, onClos
     validation.touch(field)
     setForm((f) => ({ ...f, [field]: value }))
   }
+  // Al abrir otro producto se vuelve a llenar el formulario.
+  useEffect(() => { if (show) setForm(formOf(product)) }, [show, product])
   const close = () => {
     setForm(empty)
     setState({ busy: false, error: null })
@@ -39,13 +47,13 @@ export default function CreateProductDialog({ show, categories, onCreate, onClos
   const invalid = (field) => (validation.errorsFor(field).length ? 'is-invalid' : '')
 
   return (
-    <Modal show={show} title="Nuevo producto" onClose={close} closeLabel="Cancelar"
+    <Modal show={show} title={editing ? 'Editar producto' : 'Nuevo producto'} onClose={close} closeLabel="Cancelar"
       footer={
         <>
           <button type="button" className="btn btn-outline-secondary" onClick={close} disabled={state.busy}>Cancelar</button>
           <button type="button" className="btn btn-primary" onClick={submit} disabled={state.busy}>
             {state.busy ? <span className="spinner-border spinner-border-sm me-1" /> : <i className="bi bi-box-seam me-1" />}
-            Crear producto
+            {editing ? 'Guardar cambios' : 'Crear producto'}
           </button>
         </>
       }>
@@ -81,12 +89,12 @@ export default function CreateProductDialog({ show, categories, onCreate, onClos
             </div>
             <FieldError messages={validation.errorsFor('price')} />
           </div>
-          <div className="col-sm-6">
+          {!editing && <div className="col-sm-6">
             <label htmlFor="np-stock" className="form-label">Stock inicial <span className="text-secondary">(opcional)</span></label>
             <input id="np-stock" inputMode="numeric" className={`form-control ${invalid('initialStock')}`} value={form.initialStock}
               maxLength={6} autoComplete="off" onChange={filtered('digits', 6, change('initialStock'))} />
             <FieldError messages={validation.errorsFor('initialStock')} />
-          </div>
+          </div>}
         </div>
         <div>
           <label htmlFor="np-cat" className="form-label">Categoría</label>

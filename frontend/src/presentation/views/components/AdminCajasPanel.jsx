@@ -1,10 +1,14 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { AdminMessages as M } from '../../../resources/messages'
+import ConfirmDialog from './ConfirmDialog'
 import CreateCajaDialog from './CreateCajaDialog'
+import ErrorAlert from './ErrorAlert'
 
 /** Cajas y quién vende en cada una. Para mover a alguien se usa la pestaña Usuarios. */
 export default function AdminCajasPanel({ vm }) {
   const [creating, setCreating] = useState(false)
+  const [deleting, setDeleting] = useState(null)
   return (
     <>
       <div className="d-flex flex-wrap gap-2 align-items-start justify-content-between mb-3">
@@ -22,6 +26,7 @@ export default function AdminCajasPanel({ vm }) {
           <button type="button" className="btn-close" aria-label="Cerrar el aviso" onClick={vm.dismissNotice} />
         </div>
       )}
+      <ErrorAlert error={vm.actionError} />
       <div className="row g-3">
         {vm.cajas.map((c) => (
           <div className="col-md-6 col-lg-4" key={c.id}>
@@ -35,14 +40,25 @@ export default function AdminCajasPanel({ vm }) {
                     {c.cashiers.map((n) => <li key={n}><i className="bi bi-person me-1" />{n}</li>)}
                   </ul>
                 )}
-                <Link className="btn btn-sm btn-outline-primary mt-auto align-self-start" to={`/sales?cajaId=${c.id}`}>
-                  <i className="bi bi-receipt me-1" />Ver ventas
-                </Link>
+                <div className="mt-auto d-flex gap-2">
+                  <Link className="btn btn-sm btn-outline-primary" to={`/sales?cajaId=${c.id}`}>
+                    <i className="bi bi-receipt me-1" />Ver ventas
+                  </Link>
+                  <span title={c.cashiers.length > 0 ? M.CajaHasCashiers : undefined}>
+                    <button type="button" className="btn btn-sm btn-outline-danger" disabled={c.cashiers.length > 0 || vm.cajas.length <= 1}
+                      onClick={() => setDeleting(c)}>
+                      <i className="bi bi-trash3 me-1" />Eliminar
+                    </button>
+                  </span>
+                </div>
               </div>
             </div>
           </div>
         ))}
       </div>
+      <ConfirmDialog show={!!deleting} title={M.ConfirmDeleteCajaTitle} message={deleting && M.ConfirmDeleteCaja(deleting.name)}
+        confirmText="Eliminar" onConfirm={() => { const c = deleting; setDeleting(null); vm.deleteCaja(c) }}
+        onCancel={() => setDeleting(null)} />
       <CreateCajaDialog show={creating} onCreate={vm.createCaja} onClose={() => setCreating(false)} />
     </>
   )
