@@ -5,13 +5,13 @@ namespace PosOdoo.Infrastructure.Odoo;
 /// <summary>Crear productos y ajustar stock en Odoo (JSON-2). Requiere los permisos que concede odoo/setup/cajas.py.</summary>
 public class OdooProductAdminGateway(OdooJson2Client client) : IProductAdminGateway
 {
-    static readonly string[] Fields = ["id", "name", "default_code", "barcode", "lst_price", "qty_available", "is_storable"];
+    static readonly string[] Fields = ["id", "name", "default_code", "barcode", "lst_price", "qty_available", "is_storable", "pos_categ_ids"];
 
     public async Task<IReadOnlyList<AdminProductDto>> Search(string text, int limit, CancellationToken ct = default)
     {
         string prefix = text.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
         // Sin texto: los primeros productos por nombre (lista inicial).
-        object[] domain = text.Length == 0 ? [] : ["|", new object[] { "name", "=ilike", prefix }, new object[] { "default_code", "=ilike", prefix }];
+        object[] domain = text.Length == 0 ? [] : ["|", "|", new object[] { "name", "=ilike", prefix }, new object[] { "default_code", "=ilike", prefix }, new object[] { "barcode", "=ilike", prefix }];
         var rows = await client.Call("product.product", "search_read", new
         {
             domain,
@@ -32,17 +32,39 @@ public class OdooProductAdminGateway(OdooJson2Client client) : IProductAdminGate
 
     static AdminProductDto ToDto(System.Text.Json.JsonElement r) =>
         new(r.GetInt("id"), r.GetText("name") ?? "", r.GetText("default_code"), r.GetText("barcode"),
-            r.GetDecimal("lst_price"), r.GetDecimal("qty_available"), r.GetBool("is_storable"));
+            r.GetDecimal("lst_price"), r.GetDecimal("qty_available"), r.GetBool("is_storable"),
+            r.GetIds("pos_categ_ids").Cast<int?>().FirstOrDefault());
 
-    public async Task<bool> CodeExists(string code, CancellationToken ct = default) => await Count("default_code", "=ilike", code, ct) > 0;
-    public async Task<bool> BarcodeExists(string barcode, CancellationToken ct = default) => await Count("barcode", "=", barcode, ct) > 0;
+    public async Task<bool> CodeExists(string code, int? exceptProductId = null, CancellationToken ct = default) =>
+        await Count("default_code", "=ilike", code, exceptProductId, ct) > 0;
+    public async Task<bool> BarcodeExists(string barcode, int? exceptProductId = null, CancellationToken ct = default) =>
+        await Count("barcode", "=", barcode, exceptProductId, ct) > 0;
 
-    async Task<int> Count(string field, string op, string value, CancellationToken ct) =>
-        (await client.Call("product.product", "search_count", new
+    async Task<int> Count(string field, string op, string value, int? exceptProductId, CancellationToken ct)
+    {
+        List<object> domain = [new object[] { field, op, value }];
+        if (exceptProductId is int id) domain.Add(new object[] { "id", "!=", id });
+        return (await client.Call("product.product", "search_count", new { domain, context = new { active_test = false } }, ct)).GetInt32();
+    }
+
+    public async Task Update(int productId, string name, string code, string? barcode, decimal price, int? categoryId, CancellationToken ct = default) =>
+        await client.Call("product.product", "write", new
         {
-            domain = new object[] { new object[] { field, op, value } },
-            context = new { active_test = false }
-        }, ct)).GetInt32();
+            ids = new[] { productId },
+            vals = new Dictionary<string, object>
+            {
+                ["name"] = name, ["default_code"] = code, ["list_price"] = price,
+                ["barcode"] = barcode is null ? false : barcode,
+                ["pos_categ_ids"] = new object[] { new object[] { 6, 0, categoryId is int c ? new[] { c } : Array.Empty<int>() } }
+            }
+        }, ct);
+
+    public async Task Delete(int productId, CancellationToken ct = default)
+    {
+        // Odoo no archiva un producto que está disponible en una caja abierta: primero se retira del POS.
+        await client.Call("product.product", "write", new { ids = new[] { productId }, vals = new { available_in_pos = false } }, ct);
+        await client.Call("product.product", "write", new { ids = new[] { productId }, vals = new { active = false } }, ct);
+    }
 
     public async Task<bool> CategoryExists(int categoryId, CancellationToken ct = default) =>
         (await client.Call("pos.category", "search_count", new

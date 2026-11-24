@@ -167,6 +167,30 @@ public class OdooAdminGateway(OdooJson2Client client) : IAdminGateway
         return ids.EnumerateArray().First().GetInt32();
     }
 
+    public async Task UpdateUser(int userId, string name, string? password, CancellationToken ct = default)
+    {
+        var vals = new Dictionary<string, object> { ["name"] = name };
+        if (password is not null) vals["password"] = password;
+        await client.Call("res.users", "write", new { ids = new[] { userId }, vals, context = ActiveTestOff }, ct);
+    }
+
+    public async Task DeleteCaja(int cajaId, CancellationToken ct = default)
+    {
+        var sessions = await client.Call("pos.session", "search", new
+        {
+            domain = new object[] { new object[] { "config_id", "=", cajaId }, new object[] { "state", "!=", "closed" } }
+        }, ct);
+        foreach (var session in sessions.EnumerateArray())
+        {
+            var result = await client.Call("pos.session", "close_session_from_ui",
+                new { ids = new[] { session.GetInt32() }, payment_method_closing = new { } }, ct);
+            if (result.ValueKind == System.Text.Json.JsonValueKind.Object && !result.GetBool("status"))
+                throw new Application.Gateways.ErpRejectedException(
+                    $"No se pudo cerrar la sesión de la caja: {result.GetText("message") ?? "Odoo no dio detalles"}");
+        }
+        await client.Call("pos.config", "write", new { ids = new[] { cajaId }, vals = new { active = false } }, ct);
+    }
+
     public async Task SetRole(int userId, PosRole role, CancellationToken ct = default)
     {
         var (internalGroup, posUser, posManager) = await Groups(ct);

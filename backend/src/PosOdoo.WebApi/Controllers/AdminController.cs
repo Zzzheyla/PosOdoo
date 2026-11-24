@@ -23,6 +23,13 @@ public static class AdminController
             .WithSummary("Crear un usuario (cajero o administrador), con caja opcional")
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
+        admin.MapPut("/users/{id:int}", async (int id, UpdateUserRequest request, UserAdminService service, CancellationToken ct) =>
+            {
+                await service.UpdateUser(id, request, ct);
+                return Results.NoContent();
+            })
+            .WithSummary("Editar el nombre de un usuario y, si se indica, cambiarle la contraseña");
+
         admin.MapPut("/users/{id:int}/role", async (int id, SetRoleRequest request, UserAdminService service, CancellationToken ct) =>
             {
                 await service.SetRole(id, request, ct);
@@ -52,6 +59,15 @@ public static class AdminController
             .WithSummary("Crear una caja (con efectivo propio y sesión abierta)")
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
+        admin.MapDelete("/cajas/{id:int}", async (int id, UserAdminService service, CancellationToken ct) =>
+            {
+                await service.DeleteCaja(id, ct);
+                return Results.NoContent();
+            })
+            .WithSummary("Eliminar una caja sin cajeros (cierra su sesión y la archiva)")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         admin.MapGet("/cajas", async (UserAdminService service, CancellationToken ct) =>
                 Results.Ok(await service.ListCajas(ct)))
             .WithSummary("Listar las cajas con sus cajeros")
@@ -69,6 +85,21 @@ public static class AdminController
             })
             .WithSummary("Crear un producto vendible en el POS, con IVA y stock inicial opcional")
             .ProducesProblem(StatusCodes.Status400BadRequest);
+
+        admin.MapPut("/products/{id:int}", async (int id, UpdateProductRequest request, ProductAdminService service, CancellationToken ct) =>
+                Results.Ok(await service.Update(id, request, ct)))
+            .WithSummary("Editar nombre, código, código de barras, precio y categoría de un producto")
+            .Produces<AdminProductDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        admin.MapDelete("/products/{id:int}", async (int id, ProductAdminService service, CancellationToken ct) =>
+            {
+                await service.Delete(id, ct);
+                return Results.NoContent();
+            })
+            .WithSummary("Eliminar un producto (se retira de la venta y se archiva; las ventas hechas se conservan)")
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         admin.MapPut("/products/{id:int}/stock", async (int id, SetStockRequest request, ProductAdminService service, CancellationToken ct) =>
                 Results.Ok(await service.SetStock(id, request, ct)))

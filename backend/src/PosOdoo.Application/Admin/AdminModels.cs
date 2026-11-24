@@ -9,6 +9,8 @@ public record CreateUserRequest(string? Name, string? Login, string? Password, s
 
 public record CreateCajaRequest(string? Name);
 
+public record UpdateUserRequest(string? Name, string? Password);
+
 public record SetRoleRequest(string? Role);
 
 public record SetActiveRequest(bool Active);

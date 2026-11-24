@@ -42,6 +42,33 @@ public class UserAdminService(IAdminGateway gateway, ICurrentUser currentUser)
         return await gateway.CreateCaja(name, currentUser.UserId, ct);
     }
 
+    public async Task UpdateUser(int userId, UpdateUserRequest request, CancellationToken ct = default)
+    {
+        EnsureManager();
+        List<ValidationError> errors = [];
+        string name = (request.Name ?? "").Trim();
+        if (name.Length < TextRules.PersonNameMinLength || name.Length > TextRules.PersonNameMaxLength
+            || !TextRules.IsPersonOrCompanyName(name) || TextRules.HasRepeatedRun(name, 4))
+            errors.Add(new("name", $"El nombre debe tener entre {TextRules.PersonNameMinLength} y {TextRules.PersonNameMaxLength} caracteres, solo letras, números y . , & ' -."));
+        string? password = string.IsNullOrEmpty(request.Password) ? null : request.Password;
+        if (password is not null && (password.Length < PasswordMinLength || password.Length > TextRules.PasswordMaxLength || password.Any(char.IsWhiteSpace)))
+            errors.Add(new("password", $"La contraseña debe tener entre {PasswordMinLength} y {TextRules.PasswordMaxLength} caracteres, sin espacios."));
+        if (errors.Count > 0) throw new ValidationException(errors);
+        await gateway.UpdateUser(userId, name, password, ct);
+    }
+
+    public async Task DeleteCaja(int cajaId, CancellationToken ct = default)
+    {
+        EnsureManager();
+        var cajas = await gateway.ListCajas(ct);
+        var caja = cajas.FirstOrDefault(c => c.Id == cajaId) ?? throw new NotFoundException("La caja no existe.");
+        if (caja.Cashiers.Count > 0)
+            throw new ValidationException("id", $"La caja «{caja.Name}» tiene cajeros asignados ({string.Join(", ", caja.Cashiers)}). Reasígnelos antes de eliminarla.");
+        if (cajas.Count <= 1)
+            throw new ValidationException("id", "Debe quedar al menos una caja.");
+        await gateway.DeleteCaja(cajaId, ct);
+    }
+
     public async Task<int> CreateUser(CreateUserRequest request, CancellationToken ct = default)
     {
         EnsureManager();
